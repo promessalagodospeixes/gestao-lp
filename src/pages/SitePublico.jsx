@@ -252,6 +252,9 @@ export default function SitePublico() {
         fotosCapa: normFotos(c.fotosCapa),
         familia: normFotos(c.familia),
         sobreFotos: normFotos(c.sobreFotos),
+        capaBlocos: Array.isArray(c.capaBlocos) && c.capaBlocos.length
+          ? c.capaBlocos
+          : [{ tipo: 'capa', ativo: true }, { tipo: 'programacao', ativo: true }, { tipo: 'celulas', ativo: true }],
       })
     })
   }, [])
@@ -449,6 +452,55 @@ export default function SitePublico() {
           ))}
           <button style={st.btnAdd} onClick={() => setLista('horarios', (l) => [...l, { ...HOR_VAZIO }])}><Plus size={14} /> Adicionar horário</button>
         </div>
+      </Sec>
+
+      <Sec titulo="🧩 Telas da capa (folheável)">
+        <div style={{ fontSize: 12, color: 'var(--g)', lineHeight: 1.6, marginBottom: 8 }}>
+          A capa do site é um folheável: a pessoa desliza entre estas telas. Aqui você <strong style={{ color: 'var(--w)' }}>liga/desliga</strong>, <strong style={{ color: 'var(--w)' }}>reordena</strong> e pode criar <strong style={{ color: 'var(--cy)' }}>blocos de arte</strong> (ex.: em janeiro, "Aniversário da Igreja" com um flyer). Depois é só Salvar e publicar.
+        </div>
+        {(cfg.capaBlocos || []).map((b, i) => {
+          const rotulo = b.tipo === 'capa' ? '🖼️ Capa (foto + Bem-vindo)'
+            : b.tipo === 'programacao' ? '🗓️ Programação do mês'
+            : b.tipo === 'celulas' ? '🏠 Células'
+            : `✨ ${b.titulo || 'Bloco de arte'}`
+          const ativo = b.ativo !== false
+          return (
+            <div key={i} style={{ ...st.item, flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13, fontWeight: 700, color: 'var(--w)', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={ativo} onChange={(e) => editarItem('capaBlocos', i, 'ativo', e.target.checked)} />
+                  {rotulo}
+                </label>
+                {!ativo && <span style={{ fontSize: 11, color: 'var(--g)' }}>(desligado — não aparece)</span>}
+                <div style={{ ...st.itemAcoes, marginLeft: 'auto' }}>
+                  <button style={st.miniBtn} onClick={() => mover('capaBlocos', i, -1)} title="Subir"><ArrowUp size={13} /></button>
+                  <button style={st.miniBtn} onClick={() => mover('capaBlocos', i, 1)} title="Descer"><ArrowDown size={13} /></button>
+                  {b.tipo === 'arte' && <button style={{ ...st.miniBtn, color: 'var(--red)' }} onClick={() => remover('capaBlocos', i)} title="Remover"><Trash2 size={13} /></button>}
+                </div>
+              </div>
+              {b.tipo === 'arte' && (
+                <div style={{ display: 'grid', gap: 8 }}>
+                  {campo('Título do bloco', b.titulo, (v) => editarItem('capaBlocos', i, 'titulo', v), 'Aniversário da Igreja')}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    {b.imagem
+                      ? <img src={b.imagem} alt="" style={{ height: 72, borderRadius: 8, border: '1px solid var(--bd)' }} />
+                      : <span style={{ fontSize: 12, color: 'var(--g)' }}>Sem arte ainda</span>}
+                    <label style={{ ...st.btnGhost, cursor: 'pointer' }}>
+                      <Upload size={14} /> {b.imagem ? 'Trocar arte' : 'Enviar arte'}
+                      <input type="file" accept="image/*,.heic,.heif" style={{ display: 'none' }}
+                        onChange={async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; toast('📤 Enviando arte…'); const url = await upload(f, 'capa-blocos'); if (url) { editarItem('capaBlocos', i, 'imagem', url); toast('✅ Arte enviada! Agora clique em Salvar e publicar.') } }} />
+                    </label>
+                  </div>
+                  {campo('Legenda (opcional)', b.legenda, (v) => editarItem('capaBlocos', i, 'legenda', v))}
+                  {campo('Link ao clicar (opcional)', b.link, (v) => editarItem('capaBlocos', i, 'link', v), 'https://...')}
+                </div>
+              )}
+            </div>
+          )
+        })}
+        <button style={st.btnAdd} onClick={() => setLista('capaBlocos', (l) => [...l, { tipo: 'arte', ativo: true, titulo: '', imagem: '', legenda: '', link: '' }])}>
+          <Plus size={14} /> Adicionar bloco de arte
+        </button>
       </Sec>
 
       <Sec titulo="👋 Primeira visita">
