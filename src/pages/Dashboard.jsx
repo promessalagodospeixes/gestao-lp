@@ -393,7 +393,7 @@ export default function Dashboard() {
     if (!nome) return []
     const limite = new Date(now.getFullYear(), now.getMonth() + 3, 1)
     return (escalaPreg||[])
-      .filter(p => p.pregador === nome)
+      .filter(p => p.pregador === nome && p.data)
       .map(p => ({ data: new Date(p.data+'T00:00:00'), tipo: p.culto==='Sábado Manhã'?'sab':'dom', funcao:'Pregação' }))
       .filter(p => p.data >= hoje && p.data < limite)
   })()

@@ -20,6 +20,7 @@ export default function Pregacao() {
   const [convidadoKeys, setConvidadoKeys] = useState({}) // slots onde o usuario escolheu "Convidado" (digitar a mao)
   const [seriesAbertas, setSeriesAbertas] = useState({})
   const [mostrarTodosSub, setMostrarTodosSub] = useState(false)
+  const [convSub, setConvSub] = useState({}) // subtemas onde o pregador é "Convidado" (digitar)
   const [modalSerieNova, setModalSerieNova] = useState(false)
   const [serieEdit, setSerieEdit] = useState(null) // { id, nome, texto_base, descricao, subs:[{id,ordem,titulo,referencia,link1,link2,obs,_novo,_del}] }
 
@@ -27,6 +28,41 @@ export default function Pregacao() {
   const subtemasDaSerie = (sid) => (subtemas||[]).filter(x=>x.serie_id===sid).sort((a,b)=>(a.ordem||0)-(b.ordem||0))
   // quem já está pregando este subtema (pode ser mais de um se foi forçado)
   const subtemaUsadoPor = (subId) => (escalaPreg||[]).filter(e=>e.subtema_id===subId && e.pregador)
+
+  // Culto deduzido do dia: sábado = manhã, domingo = noite (casa com a Escala do mês)
+  const cultoDaData = (dataStr) => {
+    if (!dataStr) return null
+    const wd = new Date(dataStr + 'T00:00:00').getDay()
+    return wd === 6 ? 'Sábado Manhã' : wd === 0 ? 'Domingo Noite' : 'Evento Especial'
+  }
+
+  // Designa (cria/atualiza/remove) o pregador de um subtema direto da série.
+  // Isso vira uma linha da escala_preg ligada ao subtema — a Escala do mês lê daqui.
+  const designarSubtema = async (sub, campos) => {
+    const existente = (escalaPreg||[]).find(e=>e.subtema_id===sub.id)
+    const pregador = campos.pregador !== undefined ? (campos.pregador||'').trim() : (existente?.pregador||'')
+    const data = campos.data !== undefined ? (campos.data||null) : (existente?.data||null)
+    if (!pregador) { // sem pregador => tira a designação
+      if (existente) {
+        await dbDelete('escala_preg', existente.id)
+        dispatch({ type:'SET', key:'escalaPreg', value:(escalaPreg||[]).filter(e=>e.id!==existente.id) })
+        dispatch({ type:'TOAST', value:'Designação removida.' })
+      }
+      return
+    }
+    const serieNome = (series||[]).find(s=>s.id===sub.serie_id)?.nome || ''
+    const row = { data, culto: cultoDaData(data), pregador, tema: sub.titulo, serie: serieNome,
+      serie_id: sub.serie_id, subtema_id: sub.id, referencia: sub.referencia||null }
+    if (existente) {
+      const res = await dbUpdate('escala_preg', existente.id, row)
+      if (res && !res._err) { dispatch({ type:'SET', key:'escalaPreg', value:(escalaPreg||[]).map(e=>e.id===existente.id?{...e,...row}:e) }); dispatch({ type:'TOAST', value:'✅ Pregador designado!' }) }
+      else dispatch({ type:'TOAST', value:'⚠ Não consegui salvar.' })
+    } else {
+      const novo = await dbInsert('escala_preg', row)
+      if (novo) { dispatch({ type:'SET', key:'escalaPreg', value:[...(escalaPreg||[]), novo] }); dispatch({ type:'TOAST', value:'✅ Pregador designado!' }) }
+      else dispatch({ type:'TOAST', value:'⚠ Não consegui salvar.' })
+    }
+  }
 
   const abrirSerie = (sr=null) => {
     if (sr) {
@@ -462,7 +498,7 @@ export default function Pregacao() {
         <div>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14,gap:10,flexWrap:'wrap'}}>
             <div style={{fontSize:11.5,color:'var(--g)'}}>
-              Crie a série com seus subtemas. A distribuição para cada pregador é feita na aba <strong style={{color:'var(--cy)'}}>Escala de Pregadores</strong>.
+              Crie a série, abra-a e escolha o <strong style={{color:'var(--cy)'}}>pregador de cada subtema</strong> (pelo tema). Marque a data ali mesmo — ou deixe "a definir" — e já aparece na <strong style={{color:'var(--cy)'}}>Escala de Pregadores</strong>.
             </div>
             {isAdmin(user) && <Btn onClick={()=>abrirSerie()}><Plus size={15}/> Nova Série</Btn>}
           </div>
@@ -504,19 +540,53 @@ export default function Pregacao() {
                         {subs.length===0 && <div style={{fontSize:12,color:'var(--g)',fontStyle:'italic',padding:'8px 0'}}>Sem subtemas. Clique no lápis para adicionar.</div>}
                         {subs.map(s=>{
                           const usos = subtemaUsadoPor(s.id)
+                          const atrib = usos[0] || null
+                          const ehConv = convSub[s.id] || (!!atrib?.pregador && !pregadores.includes(atrib.pregador))
+                          const selSt = {padding:'6px 9px',fontSize:12,background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:6,color:'var(--w)',maxWidth:210}
+                          const inSt = {padding:'6px 9px',fontSize:12,background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:6,color:'var(--w)'}
                           return (
-                            <div key={s.id} style={{display:'flex',alignItems:'flex-start',gap:10,padding:'8px 0',borderBottom:'1px solid var(--bd)'}}>
+                            <div key={s.id} style={{display:'flex',alignItems:'flex-start',gap:10,padding:'10px 0',borderBottom:'1px solid var(--bd)'}}>
                               <span style={{fontSize:10,fontWeight:800,color:usos.length?'var(--grn)':'var(--cy)',background:usos.length?'rgba(34,197,94,.12)':'var(--cdim)',borderRadius:5,padding:'3px 7px',flexShrink:0,minWidth:26,textAlign:'center'}}>{s.ordem}</span>
                               <div style={{flex:1,minWidth:0}}>
                                 <div style={{fontSize:12.5,fontWeight:600,color:'var(--w)'}}>{s.titulo}</div>
                                 {s.referencia && <div style={{fontSize:11,color:'var(--g)'}}>{s.referencia}</div>}
-                                {usos.length>0
-                                  ? usos.map((u,ui)=>(
-                                      <div key={ui} style={{fontSize:11,color:'var(--grn)',marginTop:2}}>
-                                        ✓ {nomeDisp(u.pregador,membros)} — {fmtBR(new Date(u.data+'T00:00:00'))} ({u.culto})
-                                      </div>
-                                    ))
-                                  : <div style={{fontSize:11,color:'var(--yel)',marginTop:2}}>• ainda não distribuído</div>}
+                                {isAdmin(user) ? (
+                                  <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:7}}>
+                                    <select value={ehConv?'__conv__':(atrib?.pregador||'')} style={selSt}
+                                      onChange={e=>{
+                                        const v=e.target.value
+                                        if(v==='__conv__'){ setConvSub(p=>({...p,[s.id]:true})) }
+                                        else { setConvSub(p=>({...p,[s.id]:false})); designarSubtema(s,{pregador:v}) }
+                                      }}>
+                                      <option value="">— escolher pregador —</option>
+                                      {pregadores.map(p=><option key={p} value={p}>{nomeDisp(p,membros)}</option>)}
+                                      <option value="__conv__">✎ Convidado (digitar)</option>
+                                    </select>
+                                    {ehConv && (
+                                      <input placeholder="Nome do convidado…" style={inSt}
+                                        defaultValue={atrib&&!pregadores.includes(atrib.pregador)?atrib.pregador:''}
+                                        onBlur={e=>{ if(e.target.value.trim()) designarSubtema(s,{pregador:e.target.value}) }} />
+                                    )}
+                                    {atrib?.pregador && (
+                                      <label style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:11.5,color:'var(--g)'}}>
+                                        quando?
+                                        <input type="date" value={atrib.data||''} style={inSt}
+                                          onChange={e=>designarSubtema(s,{data:e.target.value})} />
+                                      </label>
+                                    )}
+                                    {atrib?.pregador && (atrib.data
+                                      ? <span style={{fontSize:10.5,color:'var(--cy)'}}>✓ {fmtBR(new Date(atrib.data+'T00:00:00'))} · {atrib.culto}</span>
+                                      : <span style={{fontSize:10.5,color:'var(--yel)'}}>data a definir</span>)}
+                                  </div>
+                                ) : (
+                                  usos.length>0
+                                    ? usos.map((u,ui)=>(
+                                        <div key={ui} style={{fontSize:11,color:'var(--grn)',marginTop:2}}>
+                                          ✓ {nomeDisp(u.pregador,membros)}{u.data?` — ${fmtBR(new Date(u.data+'T00:00:00'))} (${u.culto})`:' — data a definir'}
+                                        </div>
+                                      ))
+                                    : <div style={{fontSize:11,color:'var(--yel)',marginTop:2}}>• ainda não distribuído</div>
+                                )}
                               </div>
                             </div>
                           )
