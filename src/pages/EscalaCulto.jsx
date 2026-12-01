@@ -33,7 +33,7 @@ export default function EscalaCulto() {
   const [savingConf, setSavingConf] = useState(false)
   // Cultos especiais (Ceia, Vigília...)
   const [modalEsp, setModalEsp] = useState(false)
-  const [espForm, setEspForm] = useState({ nome:'', data:'', hora:'', substitui:false })
+  const [espForm, setEspForm] = useState({ nome:'', data:'', hora:'', substitui:false, cancela:false })
   const [espSaving, setEspSaving] = useState(false)
   // Aviso de saída: quando se troca/remove alguém que já pode ter recebido e-mail
   const [avisoSaida, setAvisoSaida] = useState(null) // {nome, email, funcao, data, rotuloDia}
@@ -54,19 +54,20 @@ export default function EscalaCulto() {
   }
 
   const salvarEsp = async () => {
-    if (!espForm.nome || !espForm.data) { dispatch({type:'TOAST',value:'⚠ Informe nome e data.'}); return }
-    // Se substitui, a data precisa cair num sábado ou domingo
-    if (espForm.substitui) {
+    if (!espForm.data) { dispatch({type:'TOAST',value:'⚠ Informe a data.'}); return }
+    if (!espForm.cancela && !espForm.nome) { dispatch({type:'TOAST',value:'⚠ Informe o nome.'}); return }
+    // Substituir OU cancelar: a data precisa cair num sábado ou domingo (dia de culto padrão)
+    if (espForm.substitui || espForm.cancela) {
       const dw = new Date(espForm.data+'T00:00:00').getDay()
-      if (dw !== 6 && dw !== 0) { dispatch({type:'TOAST',value:'⚠ Para substituir o culto padrão, a data precisa ser sábado ou domingo.'}); return }
+      if (dw !== 6 && dw !== 0) { dispatch({type:'TOAST',value:'⚠ Essa data precisa ser um sábado ou domingo (dia de culto).'}); return }
     }
     setEspSaving(true)
-    const row = { nome:espForm.nome.trim(), data:espForm.data, hora:espForm.hora||null, substitui:espForm.substitui }
+    const row = { nome:(espForm.nome.trim() || 'Sem culto'), data:espForm.data, hora:espForm.cancela?null:(espForm.hora||null), substitui:(espForm.substitui||espForm.cancela), cancela:espForm.cancela }
     const novo = await dbInsert('cultos_especiais', row)
     dispatch({ type:'SET', key:'cultosEspeciais', value:[...(cultosEspeciais||[]), {...(novo||{id:Date.now()}), ...row}] })
     setEspSaving(false)
-    setEspForm({ nome:'', data:'', hora:'', substitui:false })
-    dispatch({type:'TOAST',value:'⭐ Culto especial criado!'})
+    setEspForm({ nome:'', data:'', hora:'', substitui:false, cancela:false })
+    dispatch({type:'TOAST',value: espForm.cancela ? '🚫 Dia marcado sem culto.' : '⭐ Culto especial criado!'})
   }
 
   // Escala flexível do culto extra: [{funcao, nome}] — pessoa do cadastro ou digitada
@@ -815,28 +816,33 @@ export default function EscalaCulto() {
           footer={<Btn variant="outline" onClick={()=>setModalEsp(false)}>Fechar</Btn>}>
           <div style={{fontSize:11,color:'var(--g)',marginBottom:10,lineHeight:1.6}}>
             <strong style={{color:'var(--tx)'}}>Substituir culto padrão</strong>: o sábado/domingo daquela data passa a ser este culto (ex: Ceia no lugar do culto de sábado).<br/>
-            <strong style={{color:'var(--tx)'}}>Culto extra</strong>: cria um culto novo no mês (ex: Vigília na sexta), com escala, louvor e pregação próprios.
+            <strong style={{color:'var(--tx)'}}>Culto extra</strong>: cria um culto novo no mês (ex: Vigília na sexta), com escala, louvor e pregação próprios.<br/>
+            <strong style={{color:'var(--red)'}}>Não vai ter culto</strong>: aquele sábado/domingo some das escalas (ex: 13/12 por causa da confraternização).
           </div>
           <FormGrid>
-            <FG><label>Nome</label><input value={espForm.nome} onChange={e=>setEspForm({...espForm,nome:e.target.value})} placeholder="Ceia, Vigília, Ação de Graças..." /></FG>
+            <FG><label>{espForm.cancela?'Motivo (por quê não tem culto)':'Nome'}</label><input value={espForm.nome} onChange={e=>setEspForm({...espForm,nome:e.target.value})} placeholder={espForm.cancela?'Confraternização da igreja':'Ceia, Vigília, Ação de Graças...'} /></FG>
             <FG><label>Data</label><input type="date" value={espForm.data} onChange={e=>setEspForm({...espForm,data:e.target.value})} /></FG>
-            <FG><label>Horário</label><input value={espForm.hora} onChange={e=>setEspForm({...espForm,hora:e.target.value})} placeholder="19h00" /></FG>
+            {!espForm.cancela && <FG><label>Horário</label><input value={espForm.hora} onChange={e=>setEspForm({...espForm,hora:e.target.value})} placeholder="19h00" /></FG>}
             <FG>
               <label>Tipo</label>
-              <select value={espForm.substitui?'sub':'extra'} onChange={e=>setEspForm({...espForm,substitui:e.target.value==='sub'})}>
+              <select value={espForm.cancela?'cancel':espForm.substitui?'sub':'extra'} onChange={e=>{
+                const v=e.target.value
+                setEspForm({...espForm, substitui:(v==='sub'||v==='cancel'), cancela:v==='cancel'})
+              }}>
                 <option value="extra">Culto extra (dia novo)</option>
                 <option value="sub">Substitui o culto padrão do dia</option>
+                <option value="cancel">🚫 Não vai ter culto nesse dia</option>
               </select>
             </FG>
-            <FG full><Btn onClick={salvarEsp} disabled={espSaving}>{espSaving?'Salvando...':'⭐ Criar culto especial'}</Btn></FG>
+            <FG full><Btn onClick={salvarEsp} disabled={espSaving}>{espSaving?'Salvando...':(espForm.cancela?'🚫 Marcar dia sem culto':'⭐ Criar culto especial')}</Btn></FG>
           </FormGrid>
           {(cultosEspeciais||[]).length > 0 && (
             <div style={{marginTop:14}}>
               <div style={{fontSize:11,fontWeight:700,color:'var(--g)',marginBottom:6}}>Cadastrados</div>
               {[...(cultosEspeciais||[])].sort((a,b)=>a.data.localeCompare(b.data)).map(ce=>(
                 <div key={ce.id} style={{display:'flex',alignItems:'center',gap:10,padding:'7px 10px',background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:8,marginBottom:6}}>
-                  <span style={{fontSize:12,fontWeight:700,color:'var(--yel)'}}>⭐ {ce.nome}</span>
-                  <span style={{fontSize:11,color:'var(--tx)',flex:1}}>{fmtBR(ce.data)}{ce.hora?` · ${ce.hora}`:''} — {ce.substitui?'substitui o culto padrão':'culto extra'}</span>
+                  <span style={{fontSize:12,fontWeight:700,color:ce.cancela?'var(--red)':'var(--yel)'}}>{ce.cancela?'🚫':'⭐'} {ce.nome}</span>
+                  <span style={{fontSize:11,color:'var(--tx)',flex:1}}>{fmtBR(ce.data)}{ce.hora?` · ${ce.hora}`:''} — {ce.cancela?'não vai ter culto':ce.substitui?'substitui o culto padrão':'culto extra'}</span>
                   <Btn variant="danger" size="xs" onClick={()=>excluirEsp(ce)}><Trash2 size={13}/></Btn>
                 </div>
               ))}

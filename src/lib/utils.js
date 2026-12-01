@@ -60,16 +60,18 @@ export const getCultosOrdenados = (month, year, especiais = []) => {
     const d = new Date(e.data + 'T00:00:00')
     return d.getMonth() === month && d.getFullYear() === year
   })
-  const espDe = (data) => doMes.find(e => e.substitui && e.data === data.toISOString().slice(0, 10))
+  const espDe = (data) => doMes.find(e => e.substitui && !e.cancela && e.data === data.toISOString().slice(0, 10))
+  // Dia marcado como "sem culto" (cancelado): some das escalas daquele dia
+  const canceladoEm = (data) => doMes.some(e => e.cancela && e.data === data.toISOString().slice(0, 10))
   const itens = [
     // Cultos padrão; se um especial SUBSTITUI o dia, o card ganha nome/hora dele
     ...sabs.map((data, idx) => ({ data, tipo: 'sab', idx, esp: espDe(data) || null })),
     ...doms.map((data, idx) => ({ data, tipo: 'dom', idx, esp: espDe(data) || null })),
     // Cultos EXTRAS (vigília, ceia fora do padrão...) viram cards próprios
-    ...doMes.filter(e => !e.substitui).map(e => ({
+    ...doMes.filter(e => !e.substitui && !e.cancela).map(e => ({
       data: new Date(e.data + 'T00:00:00'), tipo: 'esp', idx: e.id, esp: e,
     })),
-  ]
+  ].filter(c => c.tipo === 'esp' || !canceladoEm(c.data)) // tira o sáb/dom cancelado (mantém o idx dos demais)
   itens.sort((a, b) => a.data - b.data)
   return itens
 }
