@@ -48,6 +48,7 @@ const ALL_ITEMS = [
   { id:'atas', label:'Secretaria' },
   { id:'devocional', label:'Devocional' },
   { id:'site', label:'Site Público' },
+  { id:'oracao', label:'Mural de Oração' },
 ]
 
 function buildNav(user) {
@@ -99,6 +100,7 @@ const NAV = {
       { id: 'ocorrencias', label: 'Ocorrências' },
       { id: 'auditoria', label: 'Auditoria' },
       { id: 'site', label: 'Site Público' },
+      { id: 'oracao', label: 'Mural de Oração' },
     ]},
   ],
   secretario: [

@@ -24,6 +24,7 @@ import Ocorrencias from '../pages/Ocorrencias.jsx'
 import Atas from '../pages/Atas.jsx'
 import Perfil from '../pages/Perfil.jsx'
 import SitePublico from '../pages/SitePublico.jsx'
+import MuralOracao from '../pages/MuralOracao.jsx'
 
 const TITLES = {
   dashboard: 'Dashboard',
@@ -69,6 +70,7 @@ const PAGES = {
   atas: Atas,
   perfil: Perfil,
   site: SitePublico,
+  oracao: MuralOracao,
 }
 
 const LGPD_KEY = 'gestao-lp-lgpd'

@@ -14,11 +14,15 @@ const TABELAS = new Set([
   'fin_contas', 'fin_meses', 'fin_contribuicoes', 'fin_despesas', 'fin_depositos', 'fin_config',
   'fin_notas',
   'cantina_lancamentos', 'cantina_notas',
-  'confirmacoes',
+  'confirmacoes', 'pedidos_oracao',
 ])
 
 // Só pastor e secretário mexem nessas
 const SO_ADMIN = new Set(['membros', 'usuarios', 'gestores', 'lideranca', 'financeiro', 'atas', 'fichas_membro', 'site_config'])
+
+// Fechadas até para LER (trazem dado pessoal de terceiros): pedidos de oração do
+// site guardam contato de quem pediu. Só pastor/secretário enxergam.
+const SO_ADMIN_LEITURA = new Set(['pedidos_oracao'])
 
 // Tesouraria: quem deu quanto é o dado mais sensível do sistema, então aqui a
 // trava vale para LER também, não só para escrever.
@@ -380,6 +384,11 @@ export default async function handler(req, res) {
 
   // Tesouraria é fechada por completo: nem ler.
   if (SO_TESOURARIA.has(tabela) && !(await podeTesouraria(sessao))) {
+    return res.status(403).json({ erro: 'Sem permissão.' })
+  }
+
+  // Pedidos de oração: fechado para ler e escrever (só pastor/secretário).
+  if (SO_ADMIN_LEITURA.has(tabela) && !ehAdmin(sessao)) {
     return res.status(403).json({ erro: 'Sem permissão.' })
   }
 
