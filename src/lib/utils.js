@@ -54,26 +54,33 @@ export const getSabDom = (month, year) => {
 
 // Saturdays and Sundays interleaved in chronological order, keeping each item's
 // original index (sab-N / dom-N) so it still maps to the right escala slot
-export const getCultosOrdenados = (month, year, especiais = []) => {
+export const getCultosOrdenados = (month, year, especiais = [], incluirCancelados = false) => {
   const { sabs, doms } = getSabDom(month, year)
   const doMes = (especiais || []).filter(e => {
     const d = new Date(e.data + 'T00:00:00')
     return d.getMonth() === month && d.getFullYear() === year
   })
   const espDe = (data) => doMes.find(e => e.substitui && !e.cancela && e.data === data.toISOString().slice(0, 10))
-  // Dia marcado como "sem culto" (cancelado): some das escalas daquele dia
-  const canceladoEm = (data) => doMes.some(e => e.cancela && e.data === data.toISOString().slice(0, 10))
+  // Dia marcado como "sem culto": CONTINUA na lista, mas com tarja (cancelado + motivo)
+  const cancelDe = (data) => doMes.find(e => e.cancela && e.data === data.toISOString().slice(0, 10))
+  const comCancel = (data, base) => {
+    const cc = cancelDe(data)
+    return cc ? { ...base, esp: null, cancelado: true, motivo: cc.nome || '' } : base
+  }
   const itens = [
-    // Cultos padrão; se um especial SUBSTITUI o dia, o card ganha nome/hora dele
-    ...sabs.map((data, idx) => ({ data, tipo: 'sab', idx, esp: espDe(data) || null })),
-    ...doms.map((data, idx) => ({ data, tipo: 'dom', idx, esp: espDe(data) || null })),
+    // Cultos padrão; se um especial SUBSTITUI o dia, o card ganha nome/hora dele.
+    // Se o dia estiver CANCELADO, vem marcado (cancelado/motivo) em vez de sumir.
+    ...sabs.map((data, idx) => comCancel(data, { data, tipo: 'sab', idx, esp: espDe(data) || null })),
+    ...doms.map((data, idx) => comCancel(data, { data, tipo: 'dom', idx, esp: espDe(data) || null })),
     // Cultos EXTRAS (vigília, ceia fora do padrão...) viram cards próprios
     ...doMes.filter(e => !e.substitui && !e.cancela).map(e => ({
       data: new Date(e.data + 'T00:00:00'), tipo: 'esp', idx: e.id, esp: e,
     })),
-  ].filter(c => c.tipo === 'esp' || !canceladoEm(c.data)) // tira o sáb/dom cancelado (mantém o idx dos demais)
+  ]
   itens.sort((a, b) => a.data - b.data)
-  return itens
+  // Por padrão, dias "sem culto" não aparecem (Pregação, Louvor, Dashboard etc.).
+  // A Escala de Culto passa incluirCancelados=true pra mostrar o card vermelho.
+  return incluirCancelados ? itens : itens.filter(c => !c.cancelado)
 }
 
 // Nome interno do culto (usado em setlists/pregação): extras usam o nome próprio;

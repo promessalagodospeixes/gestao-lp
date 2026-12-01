@@ -159,8 +159,8 @@ export default function EscalaCulto() {
     return s
   })()
 
-  // Cultos do mês incluindo os especiais (substituições e extras)
-  const cultosMes = getCultosOrdenados(mes, ano, cultosEspeciais)
+  // Cultos do mês incluindo os especiais (substituições e extras) e os dias "sem culto" (card vermelho)
+  const cultosMes = getCultosOrdenados(mes, ano, cultosEspeciais, true)
 
   const getPregador = (data, cultoNome) => (escalaPreg||[]).find(p => p.data === data && p.culto === cultoNome)
 
@@ -229,7 +229,7 @@ export default function EscalaCulto() {
     // Processa todos os cultos em ordem cronológica (sab+dom intercalados)
     getCultosOrdenados(mes, ano, cultosEspeciais).forEach((c, gi) => {
       const { tipo, idx, data } = c
-      if (c.esp) return // dia de culto especial: escala é livre, não gera automático
+      if (c.esp || c.cancelado) return // culto especial ou dia sem culto: não gera automático
       const u = []
       const cafe = tipo==='sab' && isCafeConexao(data)
       // Exclui pregador da geração automática
@@ -296,8 +296,20 @@ export default function EscalaCulto() {
     )
   }
 
-  const CultoCard = ({data,tipo,idx,esp}) => {
+  const CultoCard = ({data,tipo,idx,esp,cancelado,motivo}) => {
     const slot = `${tipo}-${idx}`
+    // Dia marcado como "sem culto": card vermelho com o motivo (não gera escala)
+    if (cancelado) {
+      return (
+        <div style={{background:'rgba(239,68,68,.08)',border:'1px solid rgba(239,68,68,.4)',borderRadius:10,padding:'11px 14px',marginBottom:12,display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
+          <span style={{background:'var(--red)',color:'#fff',fontSize:10.5,fontWeight:800,padding:'3px 8px',borderRadius:6,letterSpacing:'.03em',flexShrink:0}}>🚫 SEM CULTO</span>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:13,fontWeight:700,color:'var(--w)'}}>{tipo==='sab'?'Sábado — Manhã':'Domingo — Noite'} · {fmtBR(data)}</div>
+            {motivo && <div style={{fontSize:11.5,color:'var(--red)',marginTop:2}}>{motivo}</div>}
+          </div>
+        </div>
+      )
+    }
     const s = esc[slot]||{}
     const fns = tipo==='dom'?FNS_DOM:FNS_SAB
     const dataStr = data.toISOString().slice(0,10)
@@ -442,7 +454,7 @@ export default function EscalaCulto() {
   // Próximo FDS: slots dos cultos a partir de hoje
   const proximoFDSSlots = (() => {
     const hj = new Date(); hj.setHours(0,0,0,0)
-    const cultos = getCultosOrdenados(mes, ano).filter(c => c.data >= hj)
+    const cultos = getCultosOrdenados(mes, ano).filter(c => c.data >= hj && !c.cancelado)
     if (!cultos.length) return []
     const first = cultos[0]
     const slots = [`${first.tipo}-${first.idx}`]
@@ -555,7 +567,7 @@ export default function EscalaCulto() {
         <datalist id="membros-datalist">
           {[...(membros||[])].map(m=>m.nome).sort().map(n=><option key={n} value={n}>{nomeDisp(n, membros)}</option>)}
         </datalist>
-        {cultosMes.map(c=><div key={`${c.tipo}-${c.idx}`}>{CultoCard({data:c.data,tipo:c.tipo,idx:c.idx,esp:c.esp})}</div>)}
+        {cultosMes.map(c=><div key={`${c.tipo}-${c.idx}`}>{CultoCard({data:c.data,tipo:c.tipo,idx:c.idx,esp:c.esp,cancelado:c.cancelado,motivo:c.motivo})}</div>)}
       </div>
 
       {/* Mapa imprimível — oculto na tela, visível ao imprimir */}
@@ -566,7 +578,7 @@ export default function EscalaCulto() {
             <tr>{['Data','Pregador','Direção','Vocal Solo','Mordomia','Portaria','Ord. Dia'].map(h=><th key={h}>{h}</th>)}</tr>
           </thead>
           <tbody>
-            {getCultosOrdenados(mes,ano).map(c=>{
+            {getCultosOrdenados(mes,ano).filter(c=>!c.cancelado).map(c=>{
               const slot=`${c.tipo}-${c.idx}`
               const s=esc[slot]||{}
               const preg=getPregador(c.data.toISOString().slice(0,10),c.tipo)
@@ -590,7 +602,7 @@ export default function EscalaCulto() {
       {/* Modal Mensagem para Grupo */}
       {modalGrupoCulto && (() => {
         const hj = new Date(); hj.setHours(0,0,0,0)
-        const cultos = getCultosOrdenados(mes, ano)
+        const cultos = getCultosOrdenados(mes, ano).filter(c => !c.cancelado)
         const futuros = cultos.filter(c => c.data >= hj)
         const fdsSlots = futuros.length
           ? cultos.filter(c => Math.abs(c.data - futuros[0].data) <= 2*24*3600*1000)
@@ -633,7 +645,7 @@ export default function EscalaCulto() {
           footer={<><Btn variant="outline" size="sm" onClick={()=>window.print()}><Printer size={14}/> Imprimir</Btn><Btn variant="outline" onClick={()=>setModalMapa(false)}>Fechar</Btn></>}>
           {/* Celular: um cartão por culto, em vez de arrastar a tabela de lado */}
           <div className="so-celular">
-            {getCultosOrdenados(mes,ano).map(c=>{
+            {getCultosOrdenados(mes,ano).filter(c=>!c.cancelado).map(c=>{
               const slot=`${c.tipo}-${c.idx}`
               const s=esc[slot]||{}
               const preg=getPregador(c.data.toISOString().slice(0,10),c.tipo)
@@ -673,7 +685,7 @@ export default function EscalaCulto() {
                 </tr>
               </thead>
               <tbody>
-                {getCultosOrdenados(mes,ano).map(c=>{
+                {getCultosOrdenados(mes,ano).filter(c=>!c.cancelado).map(c=>{
                   const slot=`${c.tipo}-${c.idx}`
                   const s=esc[slot]||{}
                   const preg=getPregador(c.data.toISOString().slice(0,10),c.tipo)
@@ -714,7 +726,7 @@ export default function EscalaCulto() {
           {filtroWA==='dia'&&(
             <select value={diaSlotWA} onChange={e=>setDiaSlotWA(e.target.value)} style={{width:'100%',marginBottom:10,padding:'7px 8px',fontSize:12}}>
               <option value="">— Selecionar culto —</option>
-              {getCultosOrdenados(mes,ano).map(c=>(
+              {getCultosOrdenados(mes,ano).filter(c=>!c.cancelado).map(c=>(
                 <option key={`${c.tipo}-${c.idx}`} value={`${c.tipo}-${c.idx}`}>{c.tipo==='sab'?'Sab':'Dom'} {fmtBR(c.data)}</option>
               ))}
             </select>
