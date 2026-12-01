@@ -99,6 +99,66 @@ export function htmlParabens(a) {
 </body></html>`
 }
 
+// Modelos de mensagem curta (o pastor escolhe qual postar no grupo).
+// Cada modelo recebe (primeiro nome do aniversariante, assinatura do pastor).
+export const MODELOS_ANIVERSARIO = [
+  (n, a) => `Paz, ${n}! 🎉🎂 Feliz aniversário! Que Deus te guarde e derrame muitas bênçãos sobre a sua vida e a sua família. Um grande abraço${a ? `, ${a}` : ''}! 🙏`,
+  (n, a) => `Feliz aniversário, ${n}! 🎂 Que este novo ano seja repleto da presença de Deus, saúde e paz. Toda a nossa igreja celebra com você!${a ? ` ${a}` : ''} 🎈`,
+  (n, a) => `${n}, hoje é o seu dia! 🥳 Que o Senhor renove as suas forças e cuide de cada detalhe da sua vida. Parabéns e muitas felicidades!${a ? ` — ${a}` : ''}`,
+  (n, a) => `Parabéns, ${n}! 🎉 Que Deus continue te abençoando grandemente e renovando a sua fé a cada dia. Um forte abraço${a ? `, ${a}` : ''}! 🙏`,
+  (n, a) => `Paz, ${n}! 🎂 No seu aniversário, a nossa oração é que Deus te conceda saúde, alegria e muitas bênçãos. Feliz vida!${a ? ` ${a}` : ''} ✨`,
+]
+export const N_MODELOS = MODELOS_ANIVERSARIO.length
+
+export function mensagemModelo(idx, a, pastorNome) {
+  const primeiro = nomeBonito(a.nome).split(' ')[0]
+  const assPastor = pastorNome ? nomeBonito(pastorNome).split(' ')[0] : ''
+  const fn = MODELOS_ANIVERSARIO[((idx % N_MODELOS) + N_MODELOS) % N_MODELOS]
+  return fn(primeiro, assPastor)
+}
+
+// Aviso EXCLUSIVO do pastor: vários modelos para escolher, com a "sugestão de
+// hoje" (gira a cada aniversário, pra não repetir). Cada um posta no grupo.
+export function htmlAvisoPastor(nomeAdmin, aniversariantes, sugeridoIdx = 0) {
+  const primeiro = nomeBonito(nomeAdmin).split(' ')[0]
+  const plural = aniversariantes.length > 1
+  const sug = ((sugeridoIdx % N_MODELOS) + N_MODELOS) % N_MODELOS
+  const cards = aniversariantes.map(a => {
+    // Sugerida primeiro, depois as demais na ordem
+    const ordem = [sug, ...MODELOS_ANIVERSARIO.map((_, i) => i).filter(i => i !== sug)]
+    const linhas = ordem.map(i => {
+      const msg = mensagemModelo(i, a, nomeAdmin)
+      const ehSug = i === sug
+      return `<div style="background:#fff;border:1px solid ${ehSug ? '#22a06b' : '#e5e7eb'};border-radius:10px;padding:13px;margin:0 0 10px">
+          ${ehSug ? '<div style="font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#22a06b;margin:0 0 6px">✨ SUGESTÃO DE HOJE (pra não repetir)</div>' : ''}
+          <div style="font-size:13px;color:#444;line-height:1.6">${msg}</div>
+          <a href="https://wa.me/?text=${encodeURIComponent(msg)}" style="display:inline-block;margin-top:9px;background:#22a06b;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:9px 16px;border-radius:8px">📲 Postar no grupo</a>
+        </div>`
+    }).join('')
+    return `<div style="margin:0 0 22px">
+        <div style="font-size:15px;color:#222;font-weight:700;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #eee">🎂 ${nomeBonito(a.nome)}${a.idade ? ` — ${a.idade} anos` : ''}</div>
+        ${linhas}
+      </div>`
+  }).join('')
+  return `<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f0f2f5;font-family:Arial,sans-serif">
+  <div style="max-width:540px;margin:30px auto;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.12)">
+    ${CABECA}
+    <div style="padding:28px 24px">
+      <p style="font-size:16px;color:#222;margin:0 0 6px">Paz, <strong>${primeiro}</strong>!</p>
+      <p style="font-size:13px;color:#555;margin:0 0 18px;line-height:1.6">
+        ${plural ? 'Temos aniversariantes' : 'Temos um aniversariante'} hoje. A igreja já enviou o e-mail automático de parabéns.
+        Escolha uma das mensagens abaixo e <strong>poste no grupo da igreja</strong>. A <strong>sugestão de hoje</strong> muda a cada aniversário, pra você não repetir sempre a mesma:
+      </p>
+      ${cards}
+      <p style="font-size:11px;color:#aaa;text-align:center;margin:4px 0 0">Toque em "Postar no grupo": o WhatsApp abre com a mensagem pronta — é só escolher o grupo e enviar (ou editar antes).</p>
+    </div>
+    ${RODAPE}
+  </div>
+</body></html>`
+}
+
 export function htmlAviso(nomeAdmin, aniversariantes, msgGrupo) {
   const primeiro = nomeBonito(nomeAdmin).split(' ')[0]
   const linkGrupo = `https://wa.me/?text=${encodeURIComponent(msgGrupo)}`
@@ -151,12 +211,32 @@ export async function processarAniversariosHoje(sb, token, { apenas = '' } = {})
   if (apenas !== 'aniversariante') {
     const msgGrupo = montarMensagemGrupo(aniversariantes)
     const destAdmin = await destinatariosAdmin(sb)
+    // Qual modelo é a "sugestão de hoje" (gira a cada aniversário, registrado no banco)
+    let sugeridoIdx = 0
+    try {
+      const { data } = await sb.from('aniversario_estado').select('modelo_idx').eq('id', 1).limit(1)
+      sugeridoIdx = data?.[0]?.modelo_idx ?? 0
+    } catch { sugeridoIdx = 0 }
+    let mandouPastor = false
     for (let i = 0; i < destAdmin.length; i++) {
       const d = destAdmin[i]
       const assunto = `🎂 Aniversariante${aniversariantes.length > 1 ? 's' : ''} de hoje — Promessa Lago dos Peixes`
-      const r = await enviarEmail(token, d.email, assunto, htmlAviso(d.nome, aniversariantes, msgGrupo))
+      // Pastor recebe os modelos (com sugestão do dia); secretário, o aviso normal.
+      const corpo = d.papel === 'Pastor'
+        ? htmlAvisoPastor(d.nome, aniversariantes, sugeridoIdx)
+        : htmlAviso(d.nome, aniversariantes, msgGrupo)
+      if (d.papel === 'Pastor') mandouPastor = true
+      const r = await enviarEmail(token, d.email, assunto, corpo)
       if (r.ok) enviados++; else falhas.push({ nome: d.nome, email: d.email, motivo: r.motivo })
       if (i < destAdmin.length - 1) await sleep(550)
+    }
+    // Gira a sugestão para a próxima vez (registro de qual foi a última)
+    if (mandouPastor) {
+      try {
+        await sb.from('aniversario_estado')
+          .update({ modelo_idx: (sugeridoIdx + 1) % N_MODELOS, atualizado_em: new Date().toISOString() })
+          .eq('id', 1)
+      } catch { /* se falhar, só não gira desta vez */ }
     }
   }
   return { aniversariantes: aniversariantes.map(a => a.nome), enviados, falhas }
