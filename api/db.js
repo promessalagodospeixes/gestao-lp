@@ -18,7 +18,15 @@ const TABELAS = new Set([
 ])
 
 // Só pastor e secretário mexem nessas
-const SO_ADMIN = new Set(['membros', 'usuarios', 'gestores', 'lideranca', 'financeiro', 'atas', 'fichas_membro', 'site_config'])
+const SO_ADMIN = new Set(['membros', 'usuarios', 'gestores', 'lideranca', 'financeiro', 'atas', 'fichas_membro', 'site_config', 'ocorrencias'])
+
+// Dados internos da liderança: fechados também para LER (só pastor/secretário).
+// A escrita já é barrada acima; aqui a trava vale na consulta.
+//  - usuarios: lista de contas do sistema
+//  - ocorrencias: anotações internas sobre membros
+//  - auditoria: o registro de quem fez o quê (a inserção continua liberada:
+//    todo mundo grava o próprio rastro; só a LEITURA é da liderança)
+const SO_ADMIN_SELECT = new Set(['usuarios', 'ocorrencias', 'auditoria'])
 
 // Fechadas até para LER (trazem dado pessoal de terceiros): pedidos de oração do
 // site guardam contato de quem pediu. Só pastor/secretário enxergam.
@@ -451,6 +459,14 @@ export default async function handler(req, res) {
   }
   // Dados pessoais completos: só admin lê fichas
   if (acao === 'select' && tabela === 'fichas_membro' && !ehAdmin(sessao)) {
+    return res.status(403).json({ erro: 'Sem permissão.' })
+  }
+  // Leitura restrita à liderança (contas, ocorrências, auditoria).
+  if (acao === 'select' && SO_ADMIN_SELECT.has(tabela) && !ehAdmin(sessao)) {
+    return res.status(403).json({ erro: 'Sem permissão.' })
+  }
+  // Atas (secretaria): lê quem é admin ou tem a página 'atas' liberada em Gestores.
+  if (acao === 'select' && tabela === 'atas' && !ehAdmin(sessao) && !(await podePagina(sessao, 'atas'))) {
     return res.status(403).json({ erro: 'Sem permissão.' })
   }
 
