@@ -3,8 +3,10 @@ import { useStore } from '../lib/store.jsx'
 import { waLink } from '../lib/utils.js'
 
 // Ícones de WhatsApp e e-mail ao lado de uma pessoa, em qualquer escala.
-// Abre a conversa/compositor já no contato certo — para o líder mandar rápido.
-export default function ContatoRapido({ nome, msg, size = 13 }) {
+// WhatsApp sempre abre a conversa já no contato certo.
+// E-mail: se vier `onEmail`, o ícone ENVIA pelo sistema (Resend) ao clicar;
+// sem `onEmail`, mantém o comportamento antigo de abrir o compositor (mailto).
+export default function ContatoRapido({ nome, msg, size = 13, onEmail }) {
   const { state } = useStore()
   const membros = (state.membros?.length ? state.membros : state.membrosTodos) || []
   if (!nome) return null
@@ -27,10 +29,16 @@ export default function ContatoRapido({ nome, msg, size = 13 }) {
         </a>
       )}
       {email && (
-        <a href={`mailto:${email}`} title={`E-mail de ${primeiro}`} onClick={stop}
-          style={{ ...base, background: 'var(--cdim)', border: '1px solid var(--cgl)', color: 'var(--cy)' }}>
-          <Mail size={size} />
-        </a>
+        onEmail
+          ? <button type="button" title={`Enviar e-mail da escala para ${primeiro}`}
+              onClick={(e) => { stop(e); onEmail({ nome, email, primeiro }) }}
+              style={{ ...base, cursor: 'pointer', padding: 0, fontFamily: 'inherit', background: 'var(--cdim)', border: '1px solid var(--cgl)', color: 'var(--cy)' }}>
+              <Mail size={size} />
+            </button>
+          : <a href={`mailto:${email}`} title={`E-mail de ${primeiro}`} onClick={stop}
+              style={{ ...base, background: 'var(--cdim)', border: '1px solid var(--cgl)', color: 'var(--cy)' }}>
+              <Mail size={size} />
+            </a>
       )}
     </span>
   )
