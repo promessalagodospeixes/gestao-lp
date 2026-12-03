@@ -70,7 +70,7 @@ export default async function handler(req, res) {
   const mesmoMes = domMes === mes && domAno === ano
 
   // Busca dados do banco
-  const [{ data: membros }, { data: escalasArr }, { data: escalasLvArr }, { data: escalaPreg }, { data: escalasEBArr }, { data: ebAulasArr }, { data: ebLicoesArr }] = await Promise.all([
+  const [{ data: membros }, { data: escalasArr }, { data: escalasLvArr }, { data: escalaPreg }, { data: escalasEBArr }, { data: ebAulasArr }, { data: ebLicoesArr }, { data: subtemasArr }] = await Promise.all([
     sb.from('membros').select('*'),
     sb.from('escalas').select('*').eq('ano', ano).eq('mes', mes + 1),
     sb.from('escalas_lv').select('*').eq('ano', ano).eq('mes', mes + 1),
@@ -78,6 +78,7 @@ export default async function handler(req, res) {
     sb.from('escalas_eb').select('*').eq('ano', ano).eq('mes', mes + 1),
     sb.from('eb_aulas').select('*'),
     sb.from('eb_licoes').select('*'),
+    sb.from('series_subtemas').select('id, link1, link2'),
   ])
   // Se o domingo é de outro mês, busca as escalas desse mês também
   let escalasDomArr = escalasArr, escalasLvDomArr = escalasLvArr
@@ -115,12 +116,25 @@ export default async function handler(req, res) {
 
   // A pregação é independente da escala de culto: o pregador precisa ser avisado
   // mesmo que a escala de Direção/Mordomia/Portaria daquele mês ainda não tenha sido montada.
+  // id do subtema -> links da série (fonte única dos links de pregação)
+  const subtemaMap = {}
+  ;(subtemasArr||[]).forEach(s => { subtemaMap[String(s.id)] = s })
+
   const avisarPregador = (data, culto, rotulo) => {
     const p = (escalaPreg||[]).find(x => x.data === data.toISOString().slice(0,10) && x.culto === culto)
     if (!p?.pregador) return
     const tema = p.tema ? ` — ${p.tema}` : ''
     const ref = p.referencia ? ` (${p.referencia})` : ''
-    addLinha(p.pregador, `${fmtDt(data)} ${rotulo} — 🎙️ Pregação${tema}${ref}`)
+    // O link do material/vídeo vem do SUBTEMA quando a pregação está ligada a uma
+    // série (igual à tela). Fora de série, usa o que estiver na própria escala.
+    const sub = p.subtema_id ? subtemaMap[String(p.subtema_id)] : null
+    const lYoutube = (sub ? sub.link1 : p.link1) || ''
+    const lRecurso = (sub ? sub.link2 : p.link2) || ''
+    const links = []
+    if (lRecurso) links.push(`<a href="${lRecurso}" style="color:#0a8f7a;font-weight:600">📁 Material de apoio</a>`)
+    if (lYoutube) links.push(`<a href="${lYoutube}" style="color:#0a8f7a;font-weight:600">▶️ Vídeo</a>`)
+    const linksTxt = links.length ? `<br><span style="font-size:12px;color:#555">${links.join(' &nbsp;·&nbsp; ')}</span>` : ''
+    addLinha(p.pregador, `${fmtDt(data)} ${rotulo} — 🎙️ Pregação${tema}${ref}${linksTxt}`)
   }
   avisarPregador(proxSab, 'Sábado Manhã', 'Sáb')
   avisarPregador(proxDom, 'Domingo Noite', 'Dom')
