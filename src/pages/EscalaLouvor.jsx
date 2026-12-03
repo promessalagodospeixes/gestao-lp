@@ -843,9 +843,9 @@ export default function EscalaLouvor() {
                         {ms.map(n=><option key={n} value={n}>{nomeDisp(n, membros)}</option>)}
                       </select>
                       <ConfDot nome={item.nome} data={data} tipo={tipo} />
-                      <ContatoRapido nome={item.nome} onEmail={enviarEmailPessoaLv} />
+                      <ContatoRapido nome={item.nome} onEmail={(info)=>enviarEmailPessoaLv({...info, data})} />
                     </div>
-                  : <div style={{display:'flex',alignItems:'center',gap:5,padding:'4px 5px',fontSize:11,color:item.nome?'var(--tx)':'var(--g)'}}>{item.nome?nomeDisp(item.nome,membros):'—'}<ConfDot nome={item.nome} data={data} tipo={tipo} /><ContatoRapido nome={item.nome} onEmail={enviarEmailPessoaLv} /></div>
+                  : <div style={{display:'flex',alignItems:'center',gap:5,padding:'4px 5px',fontSize:11,color:item.nome?'var(--tx)':'var(--g)'}}>{item.nome?nomeDisp(item.nome,membros):'—'}<ConfDot nome={item.nome} data={data} tipo={tipo} /><ContatoRapido nome={item.nome} onEmail={(info)=>enviarEmailPessoaLv({...info, data})} /></div>
                 }
                 {dois && item.nome && podeInstrumental && (
                   <div style={{display:'flex',flexWrap:'wrap',gap:2,marginTop:3}}>
@@ -966,7 +966,7 @@ export default function EscalaLouvor() {
                         : <div style={{flex:1,fontSize:11,color:nomeVoc?'var(--tx)':'var(--g)',padding:'5px 8px'}}>{nomeVoc?nomeDisp(nomeVoc,membros):'—'}</div>
                       }
                       <ConfDot nome={nomeVoc} data={data} tipo={tipo} />
-                      <ContatoRapido nome={nomeVoc} onEmail={enviarEmailPessoaLv} />
+                      <ContatoRapido nome={nomeVoc} onEmail={(info)=>enviarEmailPessoaLv({...info, data})} />
                     </div>
                     {nomeVoc && podeVocal && (
                       <div style={{display:'flex',gap:3,marginTop:4,marginLeft:68,flexWrap:'wrap',alignItems:'center'}}>
@@ -1073,22 +1073,27 @@ export default function EscalaLouvor() {
     }).sort((a,b) => a.nome.localeCompare(b.nome))
   }, [esc, mes, ano, membros, setlists, musicas])
 
-  // Envia a escala do MÊS daquela pessoa pelo sistema (Resend), direto do
-  // iconezinho de e-mail ao lado do nome — sem abrir o Outlook.
-  const enviarEmailPessoaLv = async ({ nome, primeiro }) => {
+  // Envia SÓ a escala DAQUELE DIA para a pessoa, pelo sistema (Resend), direto
+  // do iconezinho de e-mail ao lado do nome — sem abrir o Outlook. (A escala do
+  // mês inteiro é o outro botão, no "Enviar Escala".)
+  const enviarEmailPessoaLv = async ({ nome, primeiro, data }) => {
     const p = todasPessoasLv.find(x => x.nome === nome)
     if (!p?.email) { dispatch({ type:'TOAST', value:'⚠ Sem e-mail cadastrado.' }); return }
-    if (!p.linhas?.length) { dispatch({ type:'TOAST', value:'⚠ Essa pessoa não está em nenhum culto neste mês.' }); return }
+    // Do apanhado do mês, fica só a(s) linha(s) do dia clicado (a data vem
+    // completa, dd/mm/aaaa, então não pega outro dia).
+    const diaBR = fmtBR(data)
+    const linhasDia = (p.linhas || []).filter(l => l.includes(diaBR))
+    if (!linhasDia.length) { dispatch({ type:'TOAST', value:'⚠ Essa pessoa não está escalada nesse dia.' }); return }
     dispatch({ type:'TOAST', value:`✉ Enviando para ${primeiro}...` })
     try {
       const r = await fetch('/api/send-email', {
         method:'POST',
         headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${getToken()}` },
-        body: JSON.stringify({ pessoas:[{ nome:p.nome, email:p.email, linhas:p.linhas }], tipo:'louvor', mes, ano, escopo:'mes', usuario:user?.nome }),
+        body: JSON.stringify({ pessoas:[{ nome:p.nome, email:p.email, linhas:linhasDia }], tipo:'louvor', mes, ano, escopo:'dia', usuario:user?.nome }),
       })
       const d = await r.json()
       window.dispatchEvent(new Event('email-enviado'))
-      dispatch({ type:'TOAST', value: d.enviados ? `✅ E-mail enviado para ${primeiro}!` : '⚠ Falha ao enviar.' })
+      dispatch({ type:'TOAST', value: d.enviados ? `✅ E-mail do dia ${diaBR} enviado para ${primeiro}!` : '⚠ Falha ao enviar.' })
     } catch { dispatch({ type:'TOAST', value:'⚠ Erro ao enviar.' }) }
   }
 
