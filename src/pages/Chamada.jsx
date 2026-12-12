@@ -192,7 +192,7 @@ export default function Chamada() {
                     <div style={avatar(corDe(m.nome))}>{iniciais(m.nome)}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {primeiroNome(m.nome)} {e.visitante && <Tag color="cyan">visitante</Tag>}
+                        {m.nome} {e.visitante && <Tag color="cyan">visitante</Tag>}
                       </div>
                       {!e.presente
                         ? <input value={e.motivo} onClick={ev => ev.stopPropagation()} onChange={ev => setMotivo(m.id, ev.target.value)} placeholder="motivo (opcional)"
@@ -343,7 +343,7 @@ function Culto({ porId, ativos }) {
             <div key={m.id} onClick={() => toggle(m.id)} style={linha(e.presente)}>
               <div style={avatar(corDe(m.nome))}>{iniciais(m.nome)}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{primeiroNome(m.nome)}</div>
+                <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', lineHeight: 1.25 }}>{m.nome}</div>
                 {!e.presente
                   ? <input value={e.motivo} onClick={ev => ev.stopPropagation()} onChange={ev => setMotivo(m.id, ev.target.value)} placeholder="motivo (opcional)"
                       style={{ marginTop: 3, background: 'transparent', border: 'none', borderBottom: '1px solid var(--bd)', color: 'var(--gl)', fontSize: 11.5, padding: '2px 0', width: '100%' }} />
@@ -411,7 +411,7 @@ function Matricula({ classe }) {
           return (
             <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 14, padding: '9px 12px' }}>
               <div style={avatar(corDe(m.nome))}>{iniciais(m.nome)}</div>
-              <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: 'var(--w)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{primeiroNome(m.nome)}</div>
+              <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: 'var(--w)', lineHeight: 1.25 }}>{m.nome}</div>
               <select value={at?.classe || ''} onChange={e => setClasseDe(m, e.target.value)}
                 style={{ background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: at ? 'var(--cy)' : 'var(--g)', padding: '7px 9px', fontSize: 12.5, fontWeight: 600 }}>
                 <option value="">— classe —</option>
