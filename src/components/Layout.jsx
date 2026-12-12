@@ -16,6 +16,7 @@ import Agenda from '../pages/Agenda.jsx'
 import Avisos from '../pages/Avisos.jsx'
 import Membros from '../pages/Membros.jsx'
 import Chamada from '../pages/Chamada.jsx'
+import CultosHub from '../pages/CultosHub.jsx'
 import Frequencia from '../pages/Frequencia.jsx'
 import Lideranca from '../pages/Lideranca.jsx'
 import Financeiro from '../pages/Financeiro.jsx'
@@ -30,6 +31,7 @@ import MuralOracao from '../pages/MuralOracao.jsx'
 
 const TITLES = {
   dashboard: 'Dashboard',
+  cultos: 'Cultos',
   'escala-culto': 'Escala de Culto',
   'escala-eb': 'Escola Bíblica',
   'escala-louvor': 'Equipe de Louvor',
@@ -55,6 +57,7 @@ const TITLES = {
 
 const PAGES = {
   dashboard: Dashboard,
+  cultos: CultosHub,
   'escala-culto': EscalaCulto,
   'escala-eb': EscalaEB,
   'escala-louvor': EscalaLouvor,
@@ -81,8 +84,8 @@ const PAGES = {
 
 // Barra inferior do celular: 4 atalhos principais por perfil + "Mais" (abre o menu completo).
 const MOBILE_NAV = {
-  pastor: [['dashboard', 'Início', LayoutDashboard], ['escala-culto', 'Cultos', CalendarCheck2], ['chamada', 'Chamada', ClipboardCheck], ['membros', 'Membros', Users]],
-  secretario: [['dashboard', 'Início', LayoutDashboard], ['escala-culto', 'Cultos', CalendarCheck2], ['chamada', 'Chamada', ClipboardCheck], ['membros', 'Membros', Users]],
+  pastor: [['dashboard', 'Início', LayoutDashboard], ['cultos', 'Cultos', CalendarCheck2], ['chamada', 'Chamada', ClipboardCheck], ['membros', 'Membros', Users]],
+  secretario: [['dashboard', 'Início', LayoutDashboard], ['cultos', 'Cultos', CalendarCheck2], ['chamada', 'Chamada', ClipboardCheck], ['membros', 'Membros', Users]],
   tesoureiro: [['dashboard', 'Início', LayoutDashboard], ['financeiro', 'Financeiro', Wallet], ['agenda', 'Agenda', CalendarDays], ['avisos', 'Avisos', Megaphone]],
   'gestor-vocal': [['dashboard', 'Início', LayoutDashboard], ['escala-louvor', 'Louvor', Music4], ['musicas', 'Músicas', Music4], ['agenda', 'Agenda', CalendarDays]],
   'gestor-instrumental': [['dashboard', 'Início', LayoutDashboard], ['escala-louvor', 'Louvor', Music4], ['musicas', 'Músicas', Music4], ['agenda', 'Agenda', CalendarDays]],

@@ -276,6 +276,8 @@ const iso = (d) => {
   return z.toISOString().slice(0, 10)
 }
 
+export function CultoChamada({ porId, ativos }) { return <Culto porId={porId} ativos={ativos} /> }
+
 function Culto({ porId, ativos }) {
   const { state, dispatch } = useStore()
   const { user, presencaCulto, presencaEB, cultosEspeciais } = state

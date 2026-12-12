@@ -10,6 +10,7 @@ import {
 // Ícone por id de página (substitui os emojis)
 const ICONS = {
   dashboard: LayoutDashboard,
+  cultos: CalendarCheck2,
   'escala-culto': CalendarCheck2,
   'escala-eb': BookOpen,
   'escala-louvor': Music4,
@@ -38,6 +39,7 @@ const SOLIC_BASE = { id: 'solicitacoes', label: 'Solicitações' }
 // Catálogo completo de páginas (para resolver extraPages do usuário)
 const ALL_ITEMS = [
   { id:'dashboard', label:'Dashboard' },
+  { id:'cultos', label:'Cultos' },
   { id:'escala-culto', label:'Escala de Culto' },
   { id:'escala-eb', label:'Escola Bíblica' },
   { id:'escala-louvor', label:'Equipe de Louvor' },
@@ -82,10 +84,7 @@ const NAV = {
   pastor: [
     { sec: 'Principal', items: [{ id: 'dashboard', label: 'Dashboard' }] },
     { sec: 'Cultos', items: [
-      { id: 'escala-culto', label: 'Escala de Culto' },
-      { id: 'escala-louvor', label: 'Equipe de Louvor' },
-      { id: 'musicas', label: 'Músicas' },
-      { id: 'pregacao', label: 'Pregação' },
+      { id: 'cultos', label: 'Cultos' },
     ]},
     { sec: 'Escola Bíblica', items: [
       { id: 'escala-eb', label: 'Escola Bíblica' },
