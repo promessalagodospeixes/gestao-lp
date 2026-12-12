@@ -283,7 +283,7 @@ export default function Sidebar({ page, setPage, user, logout, open }) {
 }
 
 const styles = {
-  sb: { width:232, minWidth:232, background:'var(--s1)', borderRight:'1px solid var(--bd)', display:'flex', flexDirection:'column', position:'fixed', top:0, left:0, bottom:0, zIndex:200, overflowY:'auto', transition:'transform .3s' },
+  sb: { width:232, minWidth:232, background:'var(--s1)', borderRight:'1px solid var(--bd)', display:'flex', flexDirection:'column', position:'fixed', top:0, left:0, bottom:0, zIndex:200, overflowY:'auto', WebkitOverflowScrolling:'touch', paddingTop:'env(safe-area-inset-top)', transition:'transform .3s' },
   logo: { padding:'18px 16px 14px', borderBottom:'1px solid var(--bd)' },
   user: { padding:'12px 16px', borderBottom:'1px solid var(--bd)', display:'flex', alignItems:'center', gap:10 },
   avatar: { width:32, height:32, borderRadius:'50%', background:'#1c2732', color:'var(--cy)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, fontWeight:800, flexShrink:0 },

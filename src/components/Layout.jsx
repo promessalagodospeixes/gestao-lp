@@ -252,7 +252,7 @@ export default function Layout() {
 }
 
 const styles = {
-  topbar: { height:64, background:'var(--s1)', borderBottom:'1px solid var(--bd)', display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 28px', flexShrink:0 },
+  topbar: { minHeight:64, background:'var(--s1)', borderBottom:'1px solid var(--bd)', display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 28px', paddingTop:'env(safe-area-inset-top)', flexShrink:0 },
   title: { fontFamily:'var(--font-display)', fontWeight:800, fontSize:21, letterSpacing:'-.015em', color:'var(--w)' },
   perfilBtn: { display:'flex', alignItems:'center', gap:8, height:38, padding:'0 14px', background:'transparent', border:'1px solid rgba(255,255,255,.1)', borderRadius:10, color:'var(--gl)', cursor:'pointer', fontSize:13, fontWeight:600, fontFamily:'inherit' },
   badge: { display:'flex', alignItems:'center', height:38, background:'var(--cdim)', color:'var(--cy)', fontSize:12, fontWeight:700, padding:'0 13px', borderRadius:10, letterSpacing:'.02em' },
