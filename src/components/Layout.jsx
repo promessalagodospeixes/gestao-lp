@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { dbUpdate } from '../lib/supabase.js'
 import { PERFIL_LABEL } from '../lib/utils.js'
-import { Menu, User } from 'lucide-react'
+import { Menu, User, LayoutDashboard, CalendarCheck2, ClipboardCheck, Users, Wallet, CalendarDays, Megaphone, Music4, BookOpen, MoreHorizontal } from 'lucide-react'
 import Sidebar from './Sidebar.jsx'
 import Dashboard from '../pages/Dashboard.jsx'
 import EscalaCulto from '../pages/EscalaCulto.jsx'
@@ -79,6 +79,17 @@ const PAGES = {
   oracao: MuralOracao,
 }
 
+// Barra inferior do celular: 4 atalhos principais por perfil + "Mais" (abre o menu completo).
+const MOBILE_NAV = {
+  pastor: [['dashboard', 'Início', LayoutDashboard], ['escala-culto', 'Cultos', CalendarCheck2], ['chamada', 'Chamada', ClipboardCheck], ['membros', 'Membros', Users]],
+  secretario: [['dashboard', 'Início', LayoutDashboard], ['escala-culto', 'Cultos', CalendarCheck2], ['chamada', 'Chamada', ClipboardCheck], ['membros', 'Membros', Users]],
+  tesoureiro: [['dashboard', 'Início', LayoutDashboard], ['financeiro', 'Financeiro', Wallet], ['agenda', 'Agenda', CalendarDays], ['avisos', 'Avisos', Megaphone]],
+  'gestor-vocal': [['dashboard', 'Início', LayoutDashboard], ['escala-louvor', 'Louvor', Music4], ['musicas', 'Músicas', Music4], ['agenda', 'Agenda', CalendarDays]],
+  'gestor-instrumental': [['dashboard', 'Início', LayoutDashboard], ['escala-louvor', 'Louvor', Music4], ['musicas', 'Músicas', Music4], ['agenda', 'Agenda', CalendarDays]],
+  professor: [['dashboard', 'Início', LayoutDashboard], ['escala-eb', 'Escola', BookOpen], ['chamada', 'Chamada', ClipboardCheck], ['agenda', 'Agenda', CalendarDays]],
+  default: [['dashboard', 'Início', LayoutDashboard], ['agenda', 'Agenda', CalendarDays], ['avisos', 'Avisos', Megaphone], ['musicas', 'Músicas', Music4]],
+}
+
 const LGPD_KEY = 'gestao-lp-lgpd'
 
 export default function Layout() {
@@ -97,6 +108,7 @@ export default function Layout() {
       : (state.solicitacoes || []).filter(s => s.status === 'pendente' && s.solicitante_id === user?.id).length)
     + (ehAdminLay ? (state.fichas || []).filter(f => f.status === 'pendente').length : 0)
   const Page = PAGES[page] || Dashboard
+  const mobItems = MOBILE_NAV[user?.perfil] || MOBILE_NAV.default
 
   // Verifica se precisa mostrar modal LGPD — baseado no banco, não no dispositivo
   useEffect(() => {
@@ -123,7 +135,7 @@ export default function Layout() {
   }
 
   return (
-    <div style={{ display:'flex', height:'100vh', overflow:'hidden' }}>
+    <div className="app-root" style={{ display:'flex', height:'100vh', overflow:'hidden' }}>
       {/* Mobile overlay */}
       {sideOpen && (
         <div onClick={() => setSideOpen(false)}
@@ -169,6 +181,28 @@ export default function Layout() {
         </div>
       </div>
 
+      {/* Barra inferior (só celular) — atalhos fixos no rodapé + "Mais" */}
+      <nav className="mobile-botnav no-print">
+        {mobItems.map(([id, label, Ic]) => {
+          const active = page === id
+          return (
+            <button key={id} onClick={() => { setPage(id); setSideOpen(false) }}
+              style={{ ...styles.botItem, color: active ? 'var(--cy)' : 'var(--g)' }}>
+              <Ic size={21} strokeWidth={active ? 2.2 : 1.8} />
+              <span style={styles.botLabel}>{label}</span>
+            </button>
+          )
+        })}
+        <button onClick={() => setSideOpen(true)} style={{ ...styles.botItem, color: sideOpen ? 'var(--cy)' : 'var(--g)', position: 'relative' }}>
+          <MoreHorizontal size={21} strokeWidth={1.8} />
+          <span style={styles.botLabel}>Mais</span>
+          {pendencias > 0 && (
+            <span style={{ position: 'absolute', top: 2, right: '50%', marginRight: -22, background: '#f0883e', color: '#1a1005',
+              fontSize: 9, fontWeight: 800, minWidth: 15, height: 15, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>{pendencias}</span>
+          )}
+        </button>
+      </nav>
+
       {/* Modal LGPD */}
       {showLgpd && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.75)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}>
@@ -194,10 +228,19 @@ export default function Layout() {
       )}
 
       <style>{`
+        @supports (height: 100dvh) { .app-root { height: 100dvh !important; } }
+        .mobile-botnav { display: none; }
         @media (max-width: 768px) {
           :root { --sb-width: 0px !important; }
           .mobile-only { display: flex !important; }
-          .gestao-content { padding: 14px !important; }
+          .gestao-content { padding: 14px !important; padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+          .mobile-botnav {
+            display: flex;
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 180;
+            background: var(--s1); border-top: 1px solid var(--bd);
+            padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+            justify-content: space-around; align-items: stretch;
+          }
         }
         @media (min-width: 769px) {
           .mobile-only { display: none !important; }
@@ -214,5 +257,7 @@ const styles = {
   perfilBtn: { display:'flex', alignItems:'center', gap:8, height:38, padding:'0 14px', background:'transparent', border:'1px solid rgba(255,255,255,.1)', borderRadius:10, color:'var(--gl)', cursor:'pointer', fontSize:13, fontWeight:600, fontFamily:'inherit' },
   badge: { display:'flex', alignItems:'center', height:38, background:'var(--cdim)', color:'var(--cy)', fontSize:12, fontWeight:700, padding:'0 13px', borderRadius:10, letterSpacing:'.02em' },
   menuBtn: { background:'none', border:'none', color:'var(--gl)', cursor:'pointer', padding:'4px 4px 4px 0', alignItems:'center', justifyContent:'center' },
-  content: { flex:1, overflowY:'auto', padding:24 },
+  content: { flex:1, overflowY:'auto', padding:24, WebkitOverflowScrolling:'touch' },
+  botItem: { flex:1, background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:3, padding:'4px 2px', minHeight:52 },
+  botLabel: { fontSize:10.5, fontWeight:600, letterSpacing:'.01em' },
 }
