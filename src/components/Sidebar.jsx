@@ -113,7 +113,6 @@ const NAV = {
     { sec: 'Avançado', items: [
       { id: 'auditoria', label: 'Auditoria' },
       { id: 'site', label: 'Site Público' },
-      { id: 'oracao', label: 'Mural de Oração' },
       { id: 'devocional', label: 'Devocional' },
     ]},
   ],

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { dbSelect, dbUpsert } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
 import { Globe, Upload, Trash2, Plus, ArrowUp, ArrowDown, Save, ExternalLink, ChevronDown } from 'lucide-react'
+import MuralOracao from './MuralOracao.jsx'
 
 // Valores padrão de listas/links
 const PADRAO = {
@@ -232,6 +233,7 @@ export default function SitePublico() {
   const [cfg, setCfg] = useState(null)
   const [salvando, setSalvando] = useState(false)
   const [enq, setEnq] = useState(null) // { chave, i } — foto sendo enquadrada
+  const [aba, setAba] = useState('site') // 'site' | 'oracao' — o Mural é parte do Site
 
   useEffect(() => {
     dbSelect('site_config', { id: 1 }).then((linhas) => {
@@ -412,6 +414,16 @@ export default function SitePublico() {
         </a>
       </div>
 
+      <div style={{ display: 'flex', gap: 6, borderBottom: '1px solid var(--bd)' }}>
+        {[['site', 'Editor do Site'], ['oracao', 'Mural de Oração']].map(([id, lb]) => (
+          <button key={id} onClick={() => setAba(id)} style={{
+            background: 'transparent', border: 'none', borderBottom: aba === id ? '2px solid var(--cy)' : '2px solid transparent',
+            color: aba === id ? 'var(--cy)' : 'var(--g)', fontWeight: 700, fontSize: 13, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit',
+          }}>{lb}</button>
+        ))}
+      </div>
+
+      {aba === 'oracao' ? <MuralOracao /> : (<>
       <Sec titulo="🔗 Links e contatos">
         <div style={st.grid2}>
           {campo('WhatsApp do pastor (só números, com 55)', cfg.links.whatsPastor, (v) => setCfg((c) => ({ ...c, links: { ...c.links, whatsPastor: v.replace(/\D/g, '') } })), '5521970250597')}
@@ -785,6 +797,7 @@ export default function SitePublico() {
         }}>
         <Save size={15} /> {salvando ? 'Salvando…' : 'Salvar e publicar'}
       </button>
+      </>)}
     </div>
   )
 }
