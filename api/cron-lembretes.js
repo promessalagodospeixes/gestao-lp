@@ -6,6 +6,7 @@ import { enviarEmail, sleep } from './_resend.js'
 import { createClient } from '@supabase/supabase-js'
 import { registrarEnvio } from './_registrar-envio.js'
 import { processarAniversariosHoje } from './_aniversario.js'
+import { digestRecusasPendentes } from './_avisar-recusa.js'
 
 const SUPABASE_URL = 'https://mynektdohwpzfbmgfunp.supabase.co'
 // Chave de servidor: a publica nao le mais nada desde que o banco foi fechado (RLS).
@@ -51,7 +52,9 @@ export default async function handler(req, res) {
         }
       } catch { /* não derruba o cron */ }
     }
-    return res.status(200).json({ message: 'Nenhum lembrete ativo', enviados: aniver.enviados, aniversariantes: aniver.aniversariantes })
+    let recusasAvisadas = 0
+    if (!dry) { try { recusasAvisadas = await digestRecusasPendentes() } catch { /* não derruba o cron */ } }
+    return res.status(200).json({ message: 'Nenhum lembrete ativo', enviados: aniver.enviados, aniversariantes: aniver.aniversariantes, recusasAvisadas })
   }
 
   const deveFirarHoje = (lem) => {
@@ -141,10 +144,15 @@ export default async function handler(req, res) {
     }
   } catch (e) { erros.push(`aniversarios — ${e?.message || e}`) }
 
+  // Rede de segurança: recusas de função que ficaram sem aviso na hora.
+  let recusasAvisadas = 0
+  try { recusasAvisadas = await digestRecusasPendentes() } catch (e) { erros.push(`recusas — ${e?.message || e}`) }
+
   return res.status(200).json({
     enviados: totalEnviados + aniver.enviados,
     erros, disparados: hoje_lembretes.length,
     aniversariantes: aniver.aniversariantes,
+    recusasAvisadas,
   })
 }
 

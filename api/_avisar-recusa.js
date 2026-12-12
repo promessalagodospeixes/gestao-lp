@@ -87,7 +87,36 @@ export async function avisarRecusa({ data, culto, nome, motivo }) {
       tipo: 'recusa', ref: `${data}|${culto}`, detalhe: `${nome}${motivo ? ' — ' + motivo : ''}`,
       enviados, falhas, pessoas, origem: 'automatico', usuario: nome,
     })
+
+    // marca a recusa como já avisada (o robô diário só pega as que ficaram sem aviso)
+    if (enviados > 0) {
+      const q = `data=eq.${encodeURIComponent(data)}&culto=eq.${encodeURIComponent(culto)}&membro_nome=eq.${encodeURIComponent(nome)}&status=eq.nao_pode`
+      await banco(`confirmacoes?${q}`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ avisado_em: new Date().toISOString() }),
+      }).catch(() => {})
+    }
   } catch (e) {
     console.error('avisarRecusa falhou:', e?.message)
+  }
+}
+
+// Robô diário: rede de segurança. Pega recusas de cultos futuros que
+// ficaram SEM aviso (ex.: o envio na hora falhou) e avisa a liderança.
+export async function digestRecusasPendentes() {
+  try {
+    const token = process.env.RESEND_API_KEY
+    if (!token) return 0
+    const hoje = new Date().toISOString().slice(0, 10)
+    const pend = await lista(`confirmacoes?status=eq.nao_pode&avisado_em=is.null&data=gte.${hoje}&select=data,culto,membro_nome,motivo&order=data.asc`)
+    let n = 0
+    for (const r of pend) {
+      await avisarRecusa({ data: r.data, culto: r.culto, nome: r.membro_nome, motivo: r.motivo })
+      n++
+    }
+    return n
+  } catch (e) {
+    console.error('digestRecusasPendentes falhou:', e?.message)
+    return 0
   }
 }
