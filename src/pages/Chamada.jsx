@@ -26,7 +26,7 @@ const mesmoId = (a, b) => String(a) === String(b)
 
 export default function Chamada() {
   const { state, dispatch } = useStore()
-  const { user, membros, matriculas, presencaEB } = state
+  const { user, membros, matriculas, presencaEB, ebLicoes, ebAulas } = state
   const admin = isAdmin(user)
 
   const [modo, setModo] = useState('eb')  // eb | culto | matricula
@@ -56,6 +56,18 @@ export default function Chamada() {
     return o
   }, [presDia])
 
+  // aula agendada para esse sábado + classe (liga a chamada à lição)
+  const aulaHoje = useMemo(() => {
+    const ids = (ebLicoes || []).filter(l => !l.classe || l.classe === classe).map(l => l.id)
+    const cand = (ebAulas || []).filter(a => !a.cafe && a.data && String(a.data).slice(0, 10) === data && (!a.licao_id || ids.includes(a.licao_id)))
+    return cand[0] || null
+  }, [ebAulas, ebLicoes, data, classe])
+  const licaoHoje = useMemo(
+    () => aulaHoje ? (ebLicoes || []).find(l => l.id === aulaHoje.licao_id) : null,
+    [aulaHoje, ebLicoes]
+  )
+  const [aulaDada, setAulaDada] = useState(true)
+
   // lista da chamada = matriculados + visitantes já lançados nesse dia
   const lista = useMemo(() => {
     const ids = new Set(matDaClasse.map(mt => String(mt.membro_id)))
@@ -82,6 +94,7 @@ export default function Chamada() {
         : { presente: true, motivo: '', visitante: false }
     })
     setMarca(init)
+    setAulaDada(aulaHoje ? aulaHoje.confirmada !== false : true)
     setDiaCarregado(chaveDia)
   }
 
@@ -102,8 +115,13 @@ export default function Chamada() {
         await dbUpsert('presenca_eb', {
           data, classe, membro_id: m.id, nome: m.nome,
           presente: e.presente, motivo: e.presente ? null : (e.motivo || null),
-          visitante: !!e.visitante, registrado_por: user?.nome || null,
+          visitante: !!e.visitante, aula_id: aulaHoje?.id || null, registrado_por: user?.nome || null,
         }, 'data,classe,membro_id')
+      }
+      // confirmação da lição pelo professor: trava a aula (ou libera se não foi dada)
+      if (aulaHoje) {
+        await dbUpdate('eb_aulas', aulaHoje.id, { confirmada: aulaDada, confirmada_em: aulaDada ? new Date().toISOString() : null })
+        dispatch({ type: 'SET', key: 'ebAulas', value: (ebAulas || []).map(a => a.id === aulaHoje.id ? { ...a, confirmada: aulaDada } : a) })
       }
       // atualiza o estado em memória (remove os antigos desse dia+classe e põe os novos)
       const novos = lista.map(m => {
@@ -176,7 +194,25 @@ export default function Chamada() {
             </CardBody>
           </Card>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 2px 12px' }}>
+          {aulaHoje && (
+            <Card style={{ borderRadius: 18, marginTop: 10 }}>
+              <CardBody style={{ padding: 14 }}>
+                <div style={{ fontSize: 10, color: 'var(--g)', textTransform: 'uppercase', letterSpacing: '.5px', fontWeight: 700 }}>Aula de hoje{licaoHoje ? ` · ${licaoHoje.nome}` : ''}</div>
+                <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', marginTop: 4 }}>{aulaHoje.titulo}</div>
+                {aulaHoje.referencia && <div style={{ fontSize: 12, color: 'var(--gl)', marginTop: 1 }}>{aulaHoje.referencia}</div>}
+                {aulaHoje.prof && <div style={{ fontSize: 12, color: 'var(--g)', marginTop: 2 }}>Professor: {aulaHoje.prof}</div>}
+                <label style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 12, cursor: 'pointer', fontSize: 13.5, color: 'var(--w)', fontWeight: 600 }}>
+                  <input type="checkbox" checked={aulaDada} onChange={e => setAulaDada(e.target.checked)} style={{ width: 18, height: 18, accentColor: 'var(--cy)' }} />
+                  Esta aula foi dada hoje
+                </label>
+                <div style={{ fontSize: 11, color: aulaDada ? 'var(--grn)' : 'var(--g)', marginTop: 6 }}>
+                  {aulaDada ? '✓ Ao salvar, a lição fica registrada como dada.' : 'Desmarcado: a aula não trava — pode ser remarcada para outro dia.'}
+                </div>
+              </CardBody>
+            </Card>
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '14px 2px 12px' }}>
             <div style={{ fontSize: 12, color: 'var(--g)' }}>Toque em quem <b style={{ color: 'var(--red)' }}>faltou</b>. O resto já conta presente.</div>
             <Btn variant="outline" size="sm" style={{ marginLeft: 'auto' }} onClick={() => setAddVis(true)}><UserPlus size={14} /> Visitante</Btn>
           </div>

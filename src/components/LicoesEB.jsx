@@ -187,9 +187,14 @@ export default function LicoesEB({ classes }) {
                             <div style={{ flex: 1 }}>
                               <div style={{ color: 'var(--w)' }}>{a.titulo}</div>
                               {a.referencia && <div style={{ color: 'var(--g)', fontSize: 11 }}>{a.referencia}</div>}
-                              {usos.length > 0 && (
-                                <div style={{ color: 'var(--grn)', fontSize: 10.5, marginTop: 2 }}>
-                                  já dada: {usos.map(u => `${u.classe} ${String(u.mes).padStart(2, '0')}/${u.ano}${u.prof ? ` — ${u.prof.split(' ')[0]}` : ''}`).join(' · ')}
+                              {a.confirmada && (
+                                <div style={{ color: 'var(--grn)', fontSize: 10.5, marginTop: 2, fontWeight: 700 }}>
+                                  ✓ confirmada pelo professor{a.data ? ` · ${String(a.data).slice(8, 10)}/${String(a.data).slice(5, 7)}` : ''}
+                                </div>
+                              )}
+                              {!a.confirmada && usos.length > 0 && (
+                                <div style={{ color: 'var(--gl)', fontSize: 10.5, marginTop: 2 }}>
+                                  agendada: {usos.map(u => `${u.classe} ${String(u.mes).padStart(2, '0')}/${u.ano}${u.prof ? ` — ${u.prof.split(' ')[0]}` : ''}`).join(' · ')}
                                 </div>
                               )}
                             </div>
