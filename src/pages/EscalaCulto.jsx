@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import SeloEnvio from '../components/SeloEnvio.jsx'
+import SeloEnvio, { ultimoEnvio } from '../components/SeloEnvio.jsx'
 import ConfDot, { statusConf, corConf } from '../components/ConfDot.jsx'
 import ContatoRapido from '../components/ContatoRapido.jsx'
 import SeletorPessoa from '../components/SeletorPessoa.jsx'
@@ -14,7 +14,7 @@ const FNS_DOM = [{k:'dir',l:'Direção'},{k:'mor',l:'Mordomia'},{k:'por',l:'Port
 
 export default function EscalaCulto() {
   const { state, dispatch } = useStore()
-  const { escalas, funcoes, membros, escalaPreg, ocorrencias, confirmacoes, cultosEspeciais, user } = state
+  const { escalas, funcoes, membros, escalaPreg, ocorrencias, confirmacoes, cultosEspeciais, enviosEmail, user } = state
   const now = new Date()
   const [mes, setMes] = useState(now.getMonth())
   const [ano, setAno] = useState(now.getFullYear())
@@ -197,14 +197,21 @@ export default function EscalaCulto() {
     }
     const novoEsc = { ...escalas, [ch]: { ...esc, [slot]: { ...(esc[slot]||{}), [fn]: val } } }
     dispatch({ type:'SET', key:'escalas', value:novoEsc })
-    // Trocou/removeu alguém que estava escalado: oferece avisar que ele saiu
-    // (pode já ter recebido e-mail deste dia — foi o que gerou o conflito Pâmela×Quézia).
+    // Trocou/removeu alguém que estava escalado: oferece avisar que ele saiu —
+    // mas SÓ quando há risco real de ele ter sido notificado deste dia. Enquanto
+    // a escala está sendo montada (nada enviado, nada confirmado), trocar nome
+    // não deve disparar aviso nenhum.
     if (prev && prev !== val && prev !== 'CAFÉ E CONEXÃO') {
       const lb = {dir:'Direção',voc:'Vocal Solo',mor:'Mordomia',por:'Portaria',ord:'Ordenado do Dia'}
       const ehSab = slot.startsWith('sab')
       const d = ehSab ? sabs[parseInt(slot.split('-')[1])] : doms[parseInt(slot.split('-')[1])]
       const mb = (membros||[]).find(m=>m.nome===prev)
-      if (d) setAvisoSaida({ nome: prev, email: mb?.email||'', funcao: lb[fn]||fn, data: d, rotuloDia: ehSab?'Sáb':'Dom' })
+      // Risco real = a escala deste mês já foi enviada por e-mail, OU a pessoa já
+      // confirmou presença neste exato dia (aí ela recebeu e precisa saber da troca).
+      const mesEnviado = !!ultimoEnvio(enviosEmail, 'culto', `${ano}-${mes+1}`)
+      const dataStr = d ? d.toISOString().slice(0,10) : ''
+      const jaConfirmou = (confirmacoes||[]).some(x => x.membro_nome===prev && x.status==='confirmado' && String(x.data).slice(0,10)===dataStr)
+      if (d && (mesEnviado || jaConfirmou)) setAvisoSaida({ nome: prev, email: mb?.email||'', funcao: lb[fn]||fn, data: d, rotuloDia: ehSab?'Sáb':'Dom' })
     }
   }
 
