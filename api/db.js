@@ -479,11 +479,15 @@ export default async function handler(req, res) {
     return res.status(403).json({ erro: 'Sem permissão.' })
   }
   // Presença e matrícula: escreve quem faz a chamada; lê quem vê a frequência.
+  // O professor faz a chamada da própria Escola Bíblica (presenca_eb);
+  // culto e matrícula continuam com admin ou quem o pastor liberou em 'chamada'.
   if (PRESENCA.has(tabela)) {
-    if (escrita && !(await podeChamada(sessao))) {
-      return res.status(403).json({ erro: 'Sem permissão para registrar presença.' })
+    const ehProf = sessao?.perfil === 'professor'
+    if (escrita) {
+      const ok = (tabela === 'presenca_eb' && ehProf) || (await podeChamada(sessao))
+      if (!ok) return res.status(403).json({ erro: 'Sem permissão para registrar presença.' })
     }
-    if (acao === 'select' && !(await podeFrequencia(sessao))) {
+    if (acao === 'select' && !ehProf && !(await podeFrequencia(sessao))) {
       return res.status(403).json({ erro: 'Sem permissão.' })
     }
   }

@@ -15,6 +15,7 @@ import RegistroFuncoes from '../pages/RegistroFuncoes.jsx'
 import Agenda from '../pages/Agenda.jsx'
 import Avisos from '../pages/Avisos.jsx'
 import Membros from '../pages/Membros.jsx'
+import Chamada from '../pages/Chamada.jsx'
 import Lideranca from '../pages/Lideranca.jsx'
 import Financeiro from '../pages/Financeiro.jsx'
 import Usuarios from '../pages/Usuarios.jsx'
@@ -38,6 +39,7 @@ const TITLES = {
   agenda: 'Agenda',
   avisos: 'Avisos',
   membros: 'Membros',
+  chamada: 'Chamada',
   lideranca: 'Liderança',
   financeiro: 'Financeiro',
   usuarios: 'Usuários',
@@ -61,6 +63,7 @@ const PAGES = {
   agenda: Agenda,
   avisos: Avisos,
   membros: Membros,
+  chamada: Chamada,
   lideranca: Lideranca,
   financeiro: Financeiro,
   usuarios: Usuarios,

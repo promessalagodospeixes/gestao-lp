@@ -3,7 +3,8 @@ import { primeiroUltimo } from '../lib/utils.js'
 import {
   LayoutDashboard, CalendarCheck2, BookOpen, Music4, Mic2, Disc3,
   CalendarDays, Megaphone, HeartHandshake, Users, SlidersHorizontal, Crown,
-  Wallet, UserCog, Inbox, FileText, TriangleAlert, ClipboardList, LogOut, Globe
+  Wallet, UserCog, Inbox, FileText, TriangleAlert, ClipboardList, LogOut, Globe,
+  ClipboardCheck
 } from 'lucide-react'
 
 // Ícone por id de página (substitui os emojis)
@@ -18,6 +19,7 @@ const ICONS = {
   avisos: Megaphone,
   devocional: HeartHandshake,
   membros: Users,
+  chamada: ClipboardCheck,
   funcoes: SlidersHorizontal,
   lideranca: Crown,
   financeiro: Wallet,
@@ -42,6 +44,7 @@ const ALL_ITEMS = [
   { id:'agenda', label:'Agenda' },
   { id:'avisos', label:'Avisos' },
   { id:'membros', label:'Membros' },
+  { id:'chamada', label:'Chamada' },
   { id:'funcoes', label:'Registro de Funções' },
   { id:'lideranca', label:'Liderança' },
   { id:'financeiro', label:'Financeiro' },
@@ -88,6 +91,7 @@ const NAV = {
     ]},
     { sec: 'EB', items: [
       { id: 'devocional', label: 'Devocional' },
+      { id: 'chamada', label: 'Chamada' },
     ]},
     { sec: 'Gestão', items: [
       { id: 'membros', label: 'Membros' },
@@ -118,6 +122,7 @@ const NAV = {
     ]},
     { sec: 'EB', items: [
       { id: 'devocional', label: 'Devocional' },
+      { id: 'chamada', label: 'Chamada' },
     ]},
     { sec: 'Gestão', items: [
       { id: 'membros', label: 'Membros' },
@@ -168,6 +173,7 @@ const NAV = {
     { sec: 'EB', items: [
       { id: 'devocional', label: 'Devocional' },
       { id: 'escala-eb', label: 'Escola Bíblica' },
+      { id: 'chamada', label: 'Chamada' },
     ]},
     { sec: 'Igreja', items: [
       { id: 'musicas', label: 'Músicas' },
