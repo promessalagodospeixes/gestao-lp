@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { dbInsert, dbUpdate, dbUpsert } from '../lib/supabase.js'
 import { Card, CardHeader, CardBody, Btn, Tag, Modal, FG, Empty } from '../components/UI.jsx'
 import { isAdmin } from '../lib/utils.js'
-import { CalendarDays, UserPlus, Check, X, Search, GraduationCap, ClipboardCheck } from 'lucide-react'
+import { CalendarDays, UserPlus, Check, Search, GraduationCap, ClipboardCheck, Church } from 'lucide-react'
 
 const CLASSES = ['Nave', 'Jovens', 'Adolescentes', 'Juniores', 'Crianças']
 
@@ -29,7 +29,7 @@ export default function Chamada() {
   const { user, membros, matriculas, presencaEB } = state
   const admin = isAdmin(user)
 
-  const [modo, setModo] = useState('chamada')  // chamada | matricula
+  const [modo, setModo] = useState('eb')  // eb | culto | matricula
   const [classe, setClasse] = useState('Nave')
   const [data, setData] = useState(sabadoRef())
   const [busca, setBusca] = useState('')
@@ -142,19 +142,22 @@ export default function Chamada() {
   return (
     <div style={{ maxWidth: 680, margin: '0 auto' }}>
       {/* seletor de modo */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <ModoBtn on={modo === 'chamada'} onClick={() => setModo('chamada')} icon={<ClipboardCheck size={16} />}>Chamada</ModoBtn>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+        <ModoBtn on={modo === 'eb'} onClick={() => setModo('eb')} icon={<ClipboardCheck size={16} />}>Escola Bíblica</ModoBtn>
+        <ModoBtn on={modo === 'culto'} onClick={() => setModo('culto')} icon={<Church size={16} />}>Culto</ModoBtn>
         {admin && <ModoBtn on={modo === 'matricula'} onClick={() => setModo('matricula')} icon={<GraduationCap size={16} />}>Matrícula</ModoBtn>}
       </div>
 
-      {/* classe */}
-      <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 12 }}>
-        {CLASSES.map(c => (
-          <button key={c} onClick={() => setClasse(c)} style={pill(classe === c)}>{c}</button>
-        ))}
-      </div>
+      {/* classe (só EB e matrícula usam classe) */}
+      {modo !== 'culto' && (
+        <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 12 }}>
+          {CLASSES.map(c => (
+            <button key={c} onClick={() => setClasse(c)} style={pill(classe === c)}>{c}</button>
+          ))}
+        </div>
+      )}
 
-      {modo === 'chamada' ? (
+      {modo === 'eb' && (
         <>
           {/* data + resumo */}
           <Card style={{ borderRadius: 18 }}>
@@ -213,9 +216,9 @@ export default function Chamada() {
             </div>
           )}
         </>
-      ) : (
-        <Matricula classe={classe} />
       )}
+      {modo === 'culto' && <Culto porId={porId} ativos={ativos} />}
+      {modo === 'matricula' && <Matricula classe={classe} />}
 
       {addVis && (
         <Modal id="vis" title="Novo visitante" onClose={() => setAddVis(false)}
@@ -228,6 +231,138 @@ export default function Chamada() {
         </Modal>
       )}
     </div>
+  )
+}
+
+// ---------------- Chamada do Culto ----------------
+const CULTOS = ['Sábado Manhã', 'Domingo Noite']
+// data de referência: sábado (6) p/ o da manhã, domingo (0) p/ o da noite
+function refCulto(culto) {
+  const alvo = culto === 'Domingo Noite' ? 0 : 6
+  const d = new Date()
+  d.setDate(d.getDate() - ((d.getDay() - alvo + 7) % 7))
+  return d.toISOString().slice(0, 10)
+}
+
+function Culto({ porId, ativos }) {
+  const { state, dispatch } = useStore()
+  const { user, presencaCulto, presencaEB } = state
+  const [culto, setCulto] = useState('Sábado Manhã')
+  const [data, setData] = useState(refCulto('Sábado Manhã'))
+  const [salvando, setSalvando] = useState(false)
+
+  const lista = useMemo(
+    () => [...ativos].sort((a, b) => String(a.nome).localeCompare(String(b.nome))),
+    [ativos]
+  )
+
+  // quem esteve presente em alguma classe da EB nesse dia (liga sábado manhã → culto)
+  const presentesEB = useMemo(() => {
+    const s = new Set()
+    if (culto === 'Sábado Manhã') (presencaEB || []).forEach(p => { if (p.data === data && p.presente) s.add(String(p.membro_id)) })
+    return s
+  }, [presencaEB, data, culto])
+
+  const jaSalvo = useMemo(() => {
+    const o = {}
+    ;(presencaCulto || []).filter(p => p.data === data && p.culto === culto).forEach(p => { o[String(p.membro_id)] = p })
+    return o
+  }, [presencaCulto, data, culto])
+
+  const [marca, setMarca] = useState({})
+  const chave = `${data}|${culto}`
+  const [carregado, setCarregado] = useState('')
+  if (carregado !== chave) {
+    const init = {}
+    lista.forEach(m => {
+      const reg = jaSalvo[String(m.id)]
+      init[String(m.id)] = reg ? { presente: reg.presente, motivo: reg.motivo || '' } : { presente: true, motivo: '' }
+    })
+    setMarca(init); setCarregado(chave)
+  }
+  const getM = (id) => marca[String(id)] || { presente: true, motivo: '' }
+  const toggle = (id) => setMarca(s => ({ ...s, [String(id)]: { ...getM(id), presente: !getM(id).presente } }))
+  const setMotivo = (id, v) => setMarca(s => ({ ...s, [String(id)]: { ...getM(id), motivo: v } }))
+
+  const presentes = lista.filter(m => getM(m.id).presente).length
+  const faltas = lista.length - presentes
+
+  const salvar = async () => {
+    setSalvando(true)
+    try {
+      for (const m of lista) {
+        const e = getM(m.id)
+        await dbUpsert('presenca_culto', {
+          data, culto, membro_id: m.id, nome: m.nome,
+          presente: e.presente, motivo: e.presente ? null : (e.motivo || null),
+          origem: (culto === 'Sábado Manhã' && presentesEB.has(String(m.id))) ? 'eb' : 'culto',
+          registrado_por: user?.nome || null,
+        }, 'data,culto,membro_id')
+      }
+      const novos = lista.map(m => { const e = getM(m.id); return { data, culto, membro_id: m.id, nome: m.nome, presente: e.presente, motivo: e.presente ? null : e.motivo } })
+      const resto = (presencaCulto || []).filter(p => !(p.data === data && p.culto === culto))
+      dispatch({ type: 'SET', key: 'presencaCulto', value: [...resto, ...novos] })
+      dispatch({ type: 'TOAST', value: `✅ Culto salvo — ${presentes} presente(s), ${faltas} falta(s).` })
+    } catch {
+      dispatch({ type: 'TOAST', value: '⚠ Erro ao salvar o culto.' })
+    }
+    setSalvando(false)
+  }
+
+  const trocaCulto = (c) => { setCulto(c); setData(refCulto(c)); setCarregado('') }
+
+  return (
+    <>
+      <div style={{ display: 'flex', gap: 7, marginBottom: 12 }}>
+        {CULTOS.map(c => <button key={c} onClick={() => trocaCulto(c)} style={pill(culto === c)}>{c}</button>)}
+      </div>
+      <Card style={{ borderRadius: 18 }}>
+        <CardBody style={{ padding: 14 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--gl)' }}>
+            <CalendarDays size={18} style={{ color: 'var(--cy)' }} />
+            <span>Data do culto</span>
+            <input type="date" value={data} onChange={e => { setData(e.target.value); setCarregado('') }}
+              style={{ marginLeft: 'auto', background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: 'var(--w)', padding: '7px 10px', fontSize: 13 }} />
+          </label>
+          <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+            <Stat n={presentes} label="Presentes" cor="var(--grn)" />
+            <Stat n={faltas} label="Faltas" cor="var(--red)" />
+          </div>
+          {culto === 'Sábado Manhã' && presentesEB.size > 0 && (
+            <div style={{ fontSize: 11.5, color: 'var(--cy)', marginTop: 10 }}>↳ {presentesEB.size} já vieram da Escola Bíblica deste sábado.</div>
+          )}
+        </CardBody>
+      </Card>
+
+      <div style={{ fontSize: 12, color: 'var(--g)', margin: '4px 2px 12px' }}>Toque em quem <b style={{ color: 'var(--red)' }}>faltou</b>. O resto já conta presente.</div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {lista.map(m => {
+          const e = getM(m.id)
+          return (
+            <div key={m.id} onClick={() => toggle(m.id)} style={linha(e.presente)}>
+              <div style={avatar(corDe(m.nome))}>{iniciais(m.nome)}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{primeiroNome(m.nome)}</div>
+                {!e.presente
+                  ? <input value={e.motivo} onClick={ev => ev.stopPropagation()} onChange={ev => setMotivo(m.id, ev.target.value)} placeholder="motivo (opcional)"
+                      style={{ marginTop: 3, background: 'transparent', border: 'none', borderBottom: '1px solid var(--bd)', color: 'var(--gl)', fontSize: 11.5, padding: '2px 0', width: '100%' }} />
+                  : <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 1 }}>Presente</div>}
+              </div>
+              {e.presente ? <div style={marcaPresente}><Check size={16} /></div> : <div style={marcaFalta}>Faltou</div>}
+            </div>
+          )
+        })}
+      </div>
+
+      {lista.length > 0 && (
+        <div style={{ position: 'sticky', bottom: 10, marginTop: 16 }}>
+          <button onClick={salvar} disabled={salvando} style={btnSalvar}>
+            {salvando ? 'Salvando…' : `Salvar chamada · ${lista.length} pessoas`}
+          </button>
+        </div>
+      )}
+    </>
   )
 }
 
