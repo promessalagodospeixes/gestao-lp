@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import FichaPublica from './pages/FichaPublica.jsx'
 import AtualizarCadastro from './pages/AtualizarCadastro.jsx'
+import ChamadaPublica from './pages/ChamadaPublica.jsx'
 import { StoreProvider } from './lib/store.jsx'
 import './index.css'
 
@@ -13,7 +14,8 @@ const rota = window.location.pathname.replace(/\/+$/, '')
 
 const publica = rota === '/ficha' ? <FichaPublica />
   : rota === '/atualizar' ? <AtualizarCadastro />
-    : null
+    : rota === '/chamada' ? <ChamadaPublica />
+      : null
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   publica || (

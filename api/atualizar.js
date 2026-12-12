@@ -144,6 +144,102 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, status })
   }
 
+  // ══ LINK DIRECIONADO DE CHAMADA DO CULTO ══
+  // Gabriel escolhe uma pessoa e um culto; a pessoa abre o link, digita a
+  // própria data de nascimento (2 tentativas) e dá a presença daquele culto.
+  // Fica registrado QUEM fez a chamada.
+  const CHAMADA_MAX = 2
+  const acharChamadaLink = async (tk) => {
+    if (typeof tk !== 'string' || tk.length < 20 || tk.length > 100) return { erro: 'Link inválido.' }
+    const r = await banco(`chamada_links?token=eq.${encodeURIComponent(tk)}&select=*`)
+    const l = r.ok ? (await r.json())[0] : null
+    if (!l) return { erro: 'Link inválido. Peça um novo a quem te enviou.' }
+    if (l.usado_em) return { erro: 'Esta chamada já foi enviada por este link.' }
+    if (l.bloqueado || l.tentativas >= CHAMADA_MAX) return { erro: 'Link bloqueado por tentativas erradas. Peça um novo a quem te enviou.' }
+    if (l.expira_em && new Date(l.expira_em) < new Date()) return { erro: 'Este link venceu. Peça um novo a quem te enviou.' }
+    return { link: l }
+  }
+
+  // Gerar (admin logado)
+  if (acao === 'chamada_gerar') {
+    const sessao = sessaoDaRequisicao(req)
+    if (!sessao) return recusa(res, 401, 'Sessão expirada. Entre de novo.')
+    if (!['pastor', 'secretario'].includes(sessao.perfil)) return recusa(res, 403, 'Sem permissão.')
+    const id = Number(membro_id)
+    const culto = String(req.body?.culto || '').slice(0, 80)
+    const data = String(req.body?.data || '').slice(0, 10)
+    if (!Number.isInteger(id) || id <= 0) return recusa(res, 400, 'Escolha a pessoa que vai fazer a chamada.')
+    if (!culto) return recusa(res, 400, 'culto inválido')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return recusa(res, 400, 'data inválida')
+    const rm = await banco(`membros?id=eq.${id}&select=id,nome,nascimento`)
+    const alvo = rm.ok ? (await rm.json())[0] : null
+    if (!alvo) return recusa(res, 404, 'Pessoa não encontrada.')
+    if (!alvo.nascimento) return recusa(res, 400, `Cadastre a data de nascimento de ${String(alvo.nome).split(' ')[0]} antes — é ela que a pessoa digita para abrir o link.`)
+    // mata links vivos anteriores da mesma pessoa+culto+data
+    await banco(`chamada_links?membro_id=eq.${id}&culto=eq.${encodeURIComponent(culto)}&data=eq.${data}&usado_em=is.null`, {
+      method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ bloqueado: true }),
+    }).catch(() => {})
+    const novo = crypto.randomBytes(24).toString('base64url')
+    const expira = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString()
+    const r = await banco('chamada_links', {
+      method: 'POST', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ token: novo, culto, data, membro_id: id, membro_nome: alvo.nome, criado_por: sessao.nome || '', expira_em: expira, tentativas: 0, bloqueado: false }),
+    })
+    if (!r.ok) { console.error('chamada_gerar', r.status, (await r.text()).slice(0, 200)); return recusa(res, 500, 'Não foi possível gerar o link.') }
+    return res.status(200).json({ ok: true, token: novo, nome: alvo.nome })
+  }
+
+  // Abrir (público): valida o nascimento e devolve a lista
+  if (acao === 'chamada_abrir' || acao === 'chamada_salvar') {
+    const { link, erro } = await acharChamadaLink(token)
+    if (erro) return recusa(res, 400, erro)
+    const rm = await banco(`membros?id=eq.${link.membro_id}&select=nome,nascimento`)
+    const alvo = rm.ok ? (await rm.json())[0] : null
+    if (!alvo) return recusa(res, 404, 'Cadastro não encontrado.')
+    // cadeado: data de nascimento tem que bater (2 tentativas)
+    if (soData(nascimento) !== soData(alvo.nascimento)) {
+      const tent = (link.tentativas || 0) + 1
+      await banco(`chamada_links?id=eq.${link.id}`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ tentativas: tent, bloqueado: tent >= CHAMADA_MAX }),
+      }).catch(() => {})
+      const restam = CHAMADA_MAX - tent
+      return recusa(res, 403, restam > 0
+        ? `Data de nascimento não confere. Resta ${restam === 1 ? '1 tentativa' : restam + ' tentativas'}.`
+        : 'Link bloqueado. Peça um novo a quem te enviou.')
+    }
+
+    if (acao === 'chamada_abrir') {
+      const rmem = await banco('membros?ativo=eq.true&select=id,nome&order=nome.asc&limit=3000')
+      const lista = rmem.ok ? (await rmem.json()) : []
+      const rp = await banco(`presenca_culto?data=eq.${link.data}&culto=eq.${encodeURIComponent(link.culto)}&select=membro_id,presente`)
+      const ja = {}
+      if (rp.ok) for (const p of await rp.json()) ja[String(p.membro_id)] = p.presente
+      return res.status(200).json({ ok: true, culto: link.culto, data: link.data, quem: alvo.nome, lista, ja })
+    }
+
+    // chamada_salvar: grava a presença (faltosos marcados; resto = presente)
+    const faltas = new Set((Array.isArray(req.body?.faltas) ? req.body.faltas : []).map(String))
+    const rmem = await banco('membros?ativo=eq.true&select=id,nome&limit=3000')
+    const lista = rmem.ok ? (await rmem.json()) : []
+    if (!lista.length) return recusa(res, 500, 'Não foi possível carregar a lista.')
+    const linhas = lista.map((m) => ({
+      data: link.data, culto: link.culto, membro_id: m.id, nome: m.nome,
+      presente: !faltas.has(String(m.id)), motivo: null, origem: 'link',
+      registrado_por: alvo.nome,
+    }))
+    const r = await banco('presenca_culto?on_conflict=data,culto,membro_id', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(linhas),
+    })
+    if (!r.ok) { console.error('chamada_salvar', r.status, (await r.text()).slice(0, 200)); return recusa(res, 500, 'Não foi possível salvar a chamada.') }
+    await banco(`chamada_links?id=eq.${link.id}`, {
+      method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usado_em: new Date().toISOString() }),
+    }).catch(() => {})
+    const presentes = linhas.filter((l) => l.presente).length
+    return res.status(200).json({ ok: true, presentes, faltas: linhas.length - presentes })
+  }
+
   // ── Metade da secretaria: gerar, cancelar ou ver quem já respondeu ──
   if (acao === 'gerar' || acao === 'cancelar' || acao === 'situacao') {
     const sessao = sessaoDaRequisicao(req)

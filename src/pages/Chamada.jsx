@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { dbInsert, dbUpdate, dbUpsert } from '../lib/supabase.js'
+import { dbInsert, dbUpdate, dbUpsert, getToken } from '../lib/supabase.js'
 import { Card, CardHeader, CardBody, Btn, Tag, Modal, FG, Empty } from '../components/UI.jsx'
 import { isAdmin, getCultosOrdenados, cultoNomeDe, cultoLabelDe, MESES } from '../lib/utils.js'
 import { CalendarDays, UserPlus, Check, Search, GraduationCap, ClipboardCheck, Church, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -373,6 +373,32 @@ function Culto({ porId, ativos }) {
   }
   const diaMes = (d) => { const [, mm, dd] = d.split('-'); return `${dd}/${mm}` }
 
+  // ── Link direcionado: mandar pra alguém fazer esta chamada ──
+  const admin = isAdmin(user)
+  const [linkAlvo, setLinkAlvo] = useState('')
+  const [linkOut, setLinkOut] = useState(null) // { url, nome }
+  const [linkBusy, setLinkBusy] = useState(false)
+  const gerarLink = async () => {
+    if (!sel || !linkAlvo) return
+    setLinkBusy(true); setLinkOut(null)
+    try {
+      const r = await fetch('/api/atualizar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ acao: 'chamada_gerar', membro_id: Number(linkAlvo), culto, data }),
+      })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { dispatch({ type: 'TOAST', value: `⚠ ${j.erro || 'Não foi possível gerar o link.'}` }); setLinkBusy(false); return }
+      setLinkOut({ url: `${window.location.origin}/chamada?t=${j.token}`, nome: j.nome })
+    } catch { dispatch({ type: 'TOAST', value: '⚠ Erro ao gerar o link.' }) }
+    setLinkBusy(false)
+  }
+  const copiarLink = () => { navigator.clipboard?.writeText(linkOut.url); dispatch({ type: 'TOAST', value: '✅ Link copiado!' }) }
+  const waLink = () => {
+    const primeiro = String(linkOut.nome).split(' ')[0]
+    const msg = `Paz, ${primeiro}! Faz a chamada do ${culto} (${data.split('-').reverse().join('/')}) por aqui, por favor. É só abrir e digitar sua data de nascimento:\n${linkOut.url}`
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank')
+  }
+
   return (
     <>
       {/* navegação de mês */}
@@ -415,6 +441,32 @@ function Culto({ porId, ativos }) {
               )}
             </CardBody>
           </Card>
+
+          {admin && (
+            <Card style={{ borderRadius: 18 }}>
+              <CardBody style={{ padding: 14 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--w)' }}>Mandar link pra alguém fazer esta chamada</div>
+                <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 3, marginBottom: 10 }}>A pessoa abre o link e confirma com a data de nascimento dela. Fica registrado quem fez.</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <select value={linkAlvo} onChange={e => { setLinkAlvo(e.target.value); setLinkOut(null) }} style={{ flex: 1, background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: 'var(--w)', padding: '9px 10px', fontSize: 13 }}>
+                    <option value="">— escolha a pessoa —</option>
+                    {lista.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
+                  </select>
+                  <Btn onClick={gerarLink} disabled={linkBusy || !linkAlvo}>{linkBusy ? '...' : 'Gerar'}</Btn>
+                </div>
+                {linkOut && (
+                  <div style={{ marginTop: 12, background: 'var(--s2)', border: '1px solid var(--cgl)', borderRadius: 12, padding: 12 }}>
+                    <div style={{ fontSize: 12, color: 'var(--gl)', marginBottom: 8 }}>Link para <b style={{ color: 'var(--w)' }}>{linkOut.nome}</b>:</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--cy)', wordBreak: 'break-all', marginBottom: 10 }}>{linkOut.url}</div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <Btn variant="outline" size="sm" onClick={copiarLink}>Copiar</Btn>
+                      <Btn size="sm" onClick={waLink}>Enviar no WhatsApp</Btn>
+                    </div>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+          )}
 
           <div style={{ fontSize: 12, color: 'var(--g)', margin: '4px 2px 12px' }}>Toque em quem <b style={{ color: 'var(--red)' }}>faltou</b>. O resto já conta presente.</div>
 
