@@ -22,6 +22,7 @@ const TABLE_LABEL = {
   series_subtemas: 'Subtemas', fichas_membro: 'Fichas de membro',
   ocorrencias: 'Ocorrências',
   cantina_lancamentos: 'Cantina', cantina_notas: 'Cantina (nota)',
+  matriculas: 'Matrícula', presenca_eb: 'Presença EB', presenca_culto: 'Presença Culto',
 }
 
 const getUser = () => {

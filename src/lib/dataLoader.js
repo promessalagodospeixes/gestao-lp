@@ -13,7 +13,7 @@ export async function loadAllData() {
     financeiro, escalasArr, escalasEBArr, escalasLvArr, setlists, ocorrencias,
     solicitacoes, devocionaisArr, respostasArr, ministeriosArr, atasArr, lembretesArr,
     cultosEspeciaisArr, enviosEmailArr, seriesArr, subtemasArr, fichasArr, ebLicoesArr, ebAulasArr,
-    confirmacoes
+    confirmacoes, matriculasArr, presencaEBArr, presencaCultoArr
   ] = await Promise.all([
     dbGet('membros'), dbGet('usuarios'), dbGet('funcoes'), dbGet('gestores'),
     dbGet('lideranca'), dbGet('agenda'), dbGet('avisos'), dbGet('musicas'),
@@ -28,6 +28,9 @@ export async function loadAllData() {
     dbGet('fichas_membro').catch(()=>[]), // só admin enxerga; para os outros volta vazio
     dbGet('eb_licoes').catch(()=>[]), dbGet('eb_aulas').catch(()=>[]),
     dbGet('confirmacoes').catch(()=>[]),
+    dbGet('matriculas').catch(()=>[]),
+    dbGet('presenca_eb').catch(()=>[]),
+    dbGet('presenca_culto').catch(()=>[]),
   ])
 
   const membrosNorm = membros.map(m => ({
@@ -131,5 +134,7 @@ export async function loadAllData() {
     solicitacoes,
     fichas: fichasArr || [],
     ebLicoes: ebLicoesArr || [], ebAulas: ebAulasArr || [],
+    matriculas: matriculasArr || [],
+    presencaEB: presencaEBArr || [], presencaCulto: presencaCultoArr || [],
   }
 }

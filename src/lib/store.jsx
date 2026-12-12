@@ -25,6 +25,8 @@ const initialState = {
   respostas: [],
   solicitacoes: [],
   ebLicoes: [], ebAulas: [],   // lições da Escola Bíblica e suas aulas
+  matriculas: [],      // pessoa ↔ classe da Escola Bíblica
+  presencaEB: [], presencaCulto: [],  // chamadas (quem veio / faltou)
   fichas: [],          // fichas de novos membros e correções de cadastro
   ministerios: [],
   atas: [],

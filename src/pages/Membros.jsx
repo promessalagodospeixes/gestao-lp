@@ -227,10 +227,14 @@ O link que já foi enviado deixa de funcionar.`)) return
   }
 
   const salvar = async () => {
+    const convidado = form.situacao === 'Convidado'
     if (!form.nome) { dispatch({ type: 'TOAST', value: '⚠ Nome obrigatório.' }); return }
-    if (!form.tel) { dispatch({ type: 'TOAST', value: '⚠ Telefone obrigatório.' }); return }
     if (!form.nascimento) { dispatch({ type: 'TOAST', value: '⚠ Data de nascimento obrigatória.' }); return }
-    if (!form.naturalidade || !form.naturalidade.trim()) { dispatch({ type: 'TOAST', value: '⚠ Naturalidade obrigatória (cidade onde nasceu).' }); return }
+    // Convidado é cadastro leve: só nome + nascimento. O resto da ficha só quando virar frequentador/membro.
+    if (!convidado) {
+      if (!form.tel) { dispatch({ type: 'TOAST', value: '⚠ Telefone obrigatório.' }); return }
+      if (!form.naturalidade || !form.naturalidade.trim()) { dispatch({ type: 'TOAST', value: '⚠ Naturalidade obrigatória (cidade onde nasceu).' }); return }
+    }
     const cpfLimpo = String(form.cpf || '').replace(/[^0-9]/g, '')
     if (cpfLimpo && !cpfValido(cpfLimpo)) { dispatch({ type: 'TOAST', value: '⚠ CPF não confere.' }); return }
     const repetido = cpfLimpo && membros.find(m => m.id !== editId && String(m.cpf || '').replace(/[^0-9]/g, '') === cpfLimpo)
@@ -364,6 +368,7 @@ O link que já foi enviado deixa de funcionar.`)) return
           <Chip ativo={fSituacao === 'todos'} onClick={() => setFSituacao('todos')}>Todos ({membros.length})</Chip>
           <Chip ativo={fSituacao === 'Membro'} onClick={() => setFSituacao('Membro')}>Membros ({conta(m => m.situacao === 'Membro')})</Chip>
           <Chip ativo={fSituacao === 'Frequentador'} onClick={() => setFSituacao('Frequentador')}>Frequentadores ({conta(m => m.situacao === 'Frequentador')})</Chip>
+          <Chip ativo={fSituacao === 'Convidado'} onClick={() => setFSituacao('Convidado')}>Convidados ({conta(m => m.situacao === 'Convidado')})</Chip>
           <span style={{ width: 1, height: 20, background: 'var(--bd)', margin: '0 3px' }} />
           <Chip ativo={fEstado === 'ativos'} onClick={() => setFEstado('ativos')}>Ativos ({ativos.length})</Chip>
           <Chip ativo={fEstado === 'inativos'} onClick={() => setFEstado('inativos')} alerta>Inativos ({inativos.length})</Chip>
@@ -398,7 +403,7 @@ O link que já foi enviado deixa de funcionar.`)) return
                     {m.nome}{ehHoje && <span style={{ color: 'var(--grn)', fontSize: 11, marginLeft: 6 }}>🎉 hoje</span>}
                   </div>
                   <div style={{ fontSize: 10, color: 'var(--g)', marginTop: 3, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                    <Tag color={m.situacao === 'Membro' ? 'cyan' : 'gray'}>{m.situacao}</Tag>
+                    <Tag color={m.situacao === 'Membro' ? 'cyan' : m.situacao === 'Convidado' ? 'green' : 'gray'}>{m.situacao}</Tag>
                     {idade != null ? `faz ${idade} anos` : ''}{m.email ? '' : ' · sem e-mail'}
                   </div>
                 </div>
@@ -426,7 +431,7 @@ O link que já foi enviado deixa de funcionar.`)) return
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginTop: 3 }}>
-                  <Tag color={m.situacao === 'Membro' ? 'cyan' : 'gray'}>{m.situacao}</Tag>
+                  <Tag color={m.situacao === 'Membro' ? 'cyan' : m.situacao === 'Convidado' ? 'green' : 'gray'}>{m.situacao}</Tag>
                   {m.ativo === false && <Tag color="red">Inativo{m.inativo_motivo ? ' · ' + m.inativo_motivo : ''}</Tag>}
                   {/* as funções saíram daqui para não poluir — aparecem ao abrir a ficha */}
                   {(() => { const e = etiquetaLink(m.id); return e ? <Tag color={e.cor}>{e.txt}</Tag> : null })()}
@@ -557,7 +562,7 @@ O link que já foi enviado deixa de funcionar.`)) return
           <FormGrid>
             <FG full>
               <label>Situação</label>
-              <select value={form.situacao} onChange={e => set('situacao', e.target.value)}><option>Membro</option><option>Frequentador</option></select>
+              <select value={form.situacao} onChange={e => set('situacao', e.target.value)}><option>Convidado</option><option>Frequentador</option><option>Membro</option></select>
               <div style={{ fontSize: 10, color: 'var(--g)' }}>
                 A regra é o batismo: quem é <strong>batizado nas águas</strong> é Membro; quem participa mas ainda não foi batizado é Frequentador (crianças e quem aceitou Jesus há pouco).
               </div>

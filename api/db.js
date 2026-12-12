@@ -15,6 +15,7 @@ const TABELAS = new Set([
   'fin_notas',
   'cantina_lancamentos', 'cantina_notas',
   'confirmacoes', 'pedidos_oracao',
+  'matriculas', 'presenca_eb', 'presenca_culto',
 ])
 
 // Só pastor e secretário mexem nessas
@@ -72,6 +73,14 @@ const SENSIVEL_PESSOAL = ['cpf', 'rg', 'endereco', 'numero', 'complemento', 'bai
 const PASTAS_FOTO = new Set(['capa','agenda','familia','galeria','mensagens','reels','sobre'])
 
 const ehAdmin = (s) => ['pastor', 'secretario'].includes(s?.perfil)
+
+// Presença e matrícula (Escola Bíblica + culto). Frequência é dado sensível de
+// pessoas, então a leitura também é fechada.
+//  - ESCREVER (marcar chamada / matricular): admin ou quem tem a página 'chamada'.
+//  - LER (painel de frequência): admin, ou a página 'frequencia', ou quem faz a chamada.
+const PRESENCA = new Set(['matriculas', 'presenca_eb', 'presenca_culto'])
+const podeChamada = async (s) => ehAdmin(s) || (await podePagina(s, 'chamada'))
+const podeFrequencia = async (s) => ehAdmin(s) || (await podePagina(s, 'frequencia')) || (await podePagina(s, 'chamada'))
 
 function limpar(dado) {
   if (Array.isArray(dado)) return dado.map(limpar)
@@ -468,6 +477,15 @@ export default async function handler(req, res) {
   // Atas (secretaria): lê quem é admin ou tem a página 'atas' liberada em Gestores.
   if (acao === 'select' && tabela === 'atas' && !ehAdmin(sessao) && !(await podePagina(sessao, 'atas'))) {
     return res.status(403).json({ erro: 'Sem permissão.' })
+  }
+  // Presença e matrícula: escreve quem faz a chamada; lê quem vê a frequência.
+  if (PRESENCA.has(tabela)) {
+    if (escrita && !(await podeChamada(sessao))) {
+      return res.status(403).json({ erro: 'Sem permissão para registrar presença.' })
+    }
+    if (acao === 'select' && !(await podeFrequencia(sessao))) {
+      return res.status(403).json({ erro: 'Sem permissão.' })
+    }
   }
 
   try {
