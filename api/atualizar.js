@@ -8,6 +8,7 @@
 // Regra de ouro: nada de dado pessoal sai daqui antes de a pessoa acertar a data.
 import crypto from 'crypto'
 import { banco, temChave, soDigitos, cpfValido, sessaoDaRequisicao, criarToken, lerToken } from './_auth.js'
+import { avisarRecusa } from './_avisar-recusa.js'
 
 const MAX_TENTATIVAS = 3 // combinado com o Gabriel
 const DIAS = 3           // validade do link
@@ -79,6 +80,10 @@ async function confirmarPresenca(req, res) {
       msg: `Obrigado, ${String(nome).split(' ')[0]}! Sua presença no <b>${quando}</b> está confirmada. Já aparece para a liderança.`,
     })
   }
+  // Avisa a liderança NA HORA que alguém recusou (pastor, secretário e,
+  // se for do louvor, o gestor de música). O motivo, se vier depois, fica no sistema.
+  await avisarRecusa({ data, culto, nome })
+
   // "não vou poder": registra e oferece deixar o motivo (opcional)
   const form = `
   <form method="POST" action="/api/atualizar" style="margin-top:16px;text-align:left">
@@ -135,6 +140,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({ data, culto, membro_nome: sessao.nome, status, motivo, via: 'sistema', updated_at: new Date().toISOString() }),
     })
     if (!r.ok) return recusa(res, 500, 'Não foi possível salvar. Tente de novo.')
+    if (!vai) await avisarRecusa({ data, culto, nome: sessao.nome, motivo })
     return res.status(200).json({ ok: true, status })
   }
 

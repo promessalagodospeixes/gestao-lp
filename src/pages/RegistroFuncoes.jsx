@@ -74,7 +74,7 @@ export default function RegistroFuncoes() {
   const [lemForm, setLemForm] = useState(emptyLem)
   const [lemEditId, setLemEditId] = useState(null)
   const [lemBusca, setLemBusca] = useState('')
-  const emptyGest = { louvor:['','','','','',''], eb:['','','','','',''], secretario:'', tesoureiro:'', permissoes:{} }
+  const emptyGest = { louvor:['','','','','',''], eb:['','','','','',''], secretario:'', tesoureiro:'', gestor_eb:'', permissoes:{} }
   const CLASSES_EB = ['Nave','Jovens','Adolescentes','Juniores','Crianças','Batismal']
   const [gestForm, setGestForm] = useState(() => emptyGest)
 
@@ -91,7 +91,7 @@ export default function RegistroFuncoes() {
     })
     const ebList = Array.isArray(perms['~eb~']) ? perms['~eb~'] : []
     const ebArr = [...ebList]; while (ebArr.length < 6) ebArr.push('')
-    setGestForm({ ...emptyGest, secretario: gestores.secretario||'', tesoureiro: gestores.tesoureiro||'', louvor: merged, eb: ebArr, permissoes: perms })
+    setGestForm({ ...emptyGest, secretario: gestores.secretario||'', tesoureiro: gestores.tesoureiro||'', gestor_eb: gestores.gestor_eb||'', louvor: merged, eb: ebArr, permissoes: perms })
   }, [gestores])
 
   const nomes = [...(membros||[])].map(m=>m.nome).sort()
@@ -184,6 +184,7 @@ export default function RegistroFuncoes() {
       instrumental: JSON.stringify([]),
       secretario: gestForm.secretario || '',
       tesoureiro: gestForm.tesoureiro || '',
+      gestor_eb: gestForm.gestor_eb || '',
       permissoes: JSON.stringify(permsComEB),
     }
     if (existing.length) await upd('gestores', existing[0].id, row)
@@ -385,6 +386,18 @@ export default function RegistroFuncoes() {
               </div>
             )
           })}
+
+          {/* Gestor de Escola Bíblica */}
+          <div style={{background:'var(--s1)',border:'1px solid var(--bd)',borderRadius:10,marginBottom:14,overflow:'hidden'}}>
+            <div style={{background:'var(--s2)',padding:'9px 14px',fontWeight:700,fontSize:13,letterSpacing:'-.01em',color:'var(--w)'}}>Gestor(a) de Escola Bíblica</div>
+            <div style={{padding:'11px 14px'}}>
+              <div style={{fontSize:10.5,color:'var(--g)',marginBottom:8,lineHeight:1.5}}>Recebe os avisos de recusa de função da Escola Bíblica. Pode deixar vazio por enquanto.</div>
+              <select value={gestForm.gestor_eb||''} onChange={e=>setGestForm({...gestForm,gestor_eb:e.target.value})} style={{width:'100%',padding:'7px 8px',fontSize:12}}>
+                <option value="">— Nenhum —</option>
+                {nomes.map(n=><option key={n} value={n}>{nomeDisp(n, membros)}</option>)}
+              </select>
+            </div>
+          </div>
 
           {/* Gestores de Louvor */}
           {(() => {
