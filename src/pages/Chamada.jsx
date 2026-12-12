@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { dbInsert, dbUpdate, dbUpsert } from '../lib/supabase.js'
 import { Card, CardHeader, CardBody, Btn, Tag, Modal, FG, Empty } from '../components/UI.jsx'
-import { isAdmin } from '../lib/utils.js'
-import { CalendarDays, UserPlus, Check, Search, GraduationCap, ClipboardCheck, Church } from 'lucide-react'
+import { isAdmin, getCultosOrdenados, cultoNomeDe, cultoLabelDe, MESES } from '../lib/utils.js'
+import { CalendarDays, UserPlus, Check, Search, GraduationCap, ClipboardCheck, Church, ChevronLeft, ChevronRight } from 'lucide-react'
 
 const CLASSES = ['Nave', 'Jovens', 'Adolescentes', 'Juniores', 'Crianças']
 
@@ -235,33 +235,51 @@ export default function Chamada() {
 }
 
 // ---------------- Chamada do Culto ----------------
-const CULTOS = ['Sábado Manhã', 'Domingo Noite']
-// data de referência: sábado (6) p/ o da manhã, domingo (0) p/ o da noite
-function refCulto(culto) {
-  const alvo = culto === 'Domingo Noite' ? 0 : 6
-  const d = new Date()
-  d.setDate(d.getDate() - ((d.getDay() - alvo + 7) % 7))
-  return d.toISOString().slice(0, 10)
+const iso = (d) => {
+  const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+  return z.toISOString().slice(0, 10)
 }
 
 function Culto({ porId, ativos }) {
   const { state, dispatch } = useStore()
-  const { user, presencaCulto, presencaEB } = state
-  const [culto, setCulto] = useState('Sábado Manhã')
-  const [data, setData] = useState(refCulto('Sábado Manhã'))
+  const { user, presencaCulto, presencaEB, cultosEspeciais } = state
+  const hoje = new Date()
+  const [mes, setMes] = useState(hoje.getMonth())
+  const [ano, setAno] = useState(hoje.getFullYear())
   const [salvando, setSalvando] = useState(false)
+
+  // Cultos REAIS do mês (sábados, domingos e especiais) — já sem os dias "sem culto"
+  const cultos = useMemo(
+    () => getCultosOrdenados(mes, ano, cultosEspeciais || []),
+    [mes, ano, cultosEspeciais]
+  )
+
+  // culto selecionado: o mais próximo de hoje por padrão
+  const [selData, setSelData] = useState('')
+  const sel = useMemo(() => {
+    if (!cultos.length) return null
+    const achado = cultos.find(c => iso(c.data) === selData)
+    if (achado) return achado
+    // padrão: o próximo culto a partir de hoje, senão o último
+    const hojeIso = iso(new Date())
+    return cultos.find(c => iso(c.data) >= hojeIso) || cultos[cultos.length - 1]
+  }, [cultos, selData])
+
+  const data = sel ? iso(sel.data) : ''
+  const culto = sel ? cultoNomeDe(sel) : ''
+  const isSab = sel ? sel.tipo === 'sab' : false
 
   const lista = useMemo(
     () => [...ativos].sort((a, b) => String(a.nome).localeCompare(String(b.nome))),
     [ativos]
   )
 
-  // quem esteve presente em alguma classe da EB nesse dia (liga sábado manhã → culto)
+  // quem esteve presente em alguma classe da EB nesse dia (liga sábado → culto)
   const presentesEB = useMemo(() => {
     const s = new Set()
-    if (culto === 'Sábado Manhã') (presencaEB || []).forEach(p => { if (p.data === data && p.presente) s.add(String(p.membro_id)) })
+    if (isSab) (presencaEB || []).forEach(p => { if (p.data === data && p.presente) s.add(String(p.membro_id)) })
     return s
-  }, [presencaEB, data, culto])
+  }, [presencaEB, data, isSab])
 
   const jaSalvo = useMemo(() => {
     const o = {}
@@ -288,6 +306,7 @@ function Culto({ porId, ativos }) {
   const faltas = lista.length - presentes
 
   const salvar = async () => {
+    if (!sel) return
     setSalvando(true)
     try {
       for (const m of lista) {
@@ -295,7 +314,7 @@ function Culto({ porId, ativos }) {
         await dbUpsert('presenca_culto', {
           data, culto, membro_id: m.id, nome: m.nome,
           presente: e.presente, motivo: e.presente ? null : (e.motivo || null),
-          origem: (culto === 'Sábado Manhã' && presentesEB.has(String(m.id))) ? 'eb' : 'culto',
+          origem: (isSab && presentesEB.has(String(m.id))) ? 'eb' : 'culto',
           registrado_por: user?.nome || null,
         }, 'data,culto,membro_id')
       }
@@ -309,58 +328,85 @@ function Culto({ porId, ativos }) {
     setSalvando(false)
   }
 
-  const trocaCulto = (c) => { setCulto(c); setData(refCulto(c)); setCarregado('') }
+  const mudaMes = (d) => {
+    let m = mes + d, a = ano
+    if (m < 0) { m = 11; a-- } else if (m > 11) { m = 0; a++ }
+    setMes(m); setAno(a); setSelData(''); setCarregado('')
+  }
+  const diaMes = (d) => { const [, mm, dd] = d.split('-'); return `${dd}/${mm}` }
 
   return (
     <>
-      <div style={{ display: 'flex', gap: 7, marginBottom: 12 }}>
-        {CULTOS.map(c => <button key={c} onClick={() => trocaCulto(c)} style={pill(culto === c)}>{c}</button>)}
+      {/* navegação de mês */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+        <button onClick={() => mudaMes(-1)} style={navBtn}><ChevronLeft size={18} /></button>
+        <div style={{ flex: 1, textAlign: 'center', fontWeight: 800, fontSize: 15, color: 'var(--w)' }}>{MESES[mes]} {ano}</div>
+        <button onClick={() => mudaMes(1)} style={navBtn}><ChevronRight size={18} /></button>
       </div>
-      <Card style={{ borderRadius: 18 }}>
-        <CardBody style={{ padding: 14 }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--gl)' }}>
-            <CalendarDays size={18} style={{ color: 'var(--cy)' }} />
-            <span>Data do culto</span>
-            <input type="date" value={data} onChange={e => { setData(e.target.value); setCarregado('') }}
-              style={{ marginLeft: 'auto', background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: 'var(--w)', padding: '7px 10px', fontSize: 13 }} />
-          </label>
-          <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-            <Stat n={presentes} label="Presentes" cor="var(--grn)" />
-            <Stat n={faltas} label="Faltas" cor="var(--red)" />
+
+      {cultos.length === 0 ? (
+        <Empty icon="⛪" text={`Nenhum culto em ${MESES[mes]}. Monte a escala em Cultos → Escala.`} />
+      ) : (
+        <>
+          {/* escolha do culto real do mês */}
+          <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 12 }}>
+            {cultos.map(c => {
+              const di = iso(c.data)
+              const on = sel && iso(sel.data) === di && cultoNomeDe(sel) === cultoNomeDe(c)
+              return (
+                <button key={di + cultoNomeDe(c)} onClick={() => { setSelData(di); setCarregado('') }} style={cultoPill(on, !!c.esp)}>
+                  <span style={{ fontSize: 10, opacity: .75, display: 'block' }}>{diaMes(di)}</span>
+                  {c.esp ? `⭐ ${c.esp.nome}` : cultoLabelDe(c)}
+                </button>
+              )
+            })}
           </div>
-          {culto === 'Sábado Manhã' && presentesEB.size > 0 && (
-            <div style={{ fontSize: 11.5, color: 'var(--cy)', marginTop: 10 }}>↳ {presentesEB.size} já vieram da Escola Bíblica deste sábado.</div>
-          )}
-        </CardBody>
-      </Card>
 
-      <div style={{ fontSize: 12, color: 'var(--g)', margin: '4px 2px 12px' }}>Toque em quem <b style={{ color: 'var(--red)' }}>faltou</b>. O resto já conta presente.</div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {lista.map(m => {
-          const e = getM(m.id)
-          return (
-            <div key={m.id} onClick={() => toggle(m.id)} style={linha(e.presente)}>
-              <div style={avatar(corDe(m.nome))}>{iniciais(m.nome)}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', lineHeight: 1.25 }}>{m.nome}</div>
-                {!e.presente
-                  ? <input value={e.motivo} onClick={ev => ev.stopPropagation()} onChange={ev => setMotivo(m.id, ev.target.value)} placeholder="motivo (opcional)"
-                      style={{ marginTop: 3, background: 'transparent', border: 'none', borderBottom: '1px solid var(--bd)', color: 'var(--gl)', fontSize: 11.5, padding: '2px 0', width: '100%' }} />
-                  : <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 1 }}>Presente</div>}
+          <Card style={{ borderRadius: 18 }}>
+            <CardBody style={{ padding: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5, color: 'var(--w)', fontWeight: 700 }}>
+                <CalendarDays size={18} style={{ color: 'var(--cy)' }} />
+                {sel ? cultoLabelDe(sel) : ''} · {data.split('-').reverse().join('/')}
               </div>
-              {e.presente ? <div style={marcaPresente}><Check size={16} /></div> : <div style={marcaFalta}>Faltou</div>}
-            </div>
-          )
-        })}
-      </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+                <Stat n={presentes} label="Presentes" cor="var(--grn)" />
+                <Stat n={faltas} label="Faltas" cor="var(--red)" />
+              </div>
+              {isSab && presentesEB.size > 0 && (
+                <div style={{ fontSize: 11.5, color: 'var(--cy)', marginTop: 10 }}>↳ {presentesEB.size} já vieram da Escola Bíblica deste sábado.</div>
+              )}
+            </CardBody>
+          </Card>
 
-      {lista.length > 0 && (
-        <div style={{ position: 'sticky', bottom: 10, marginTop: 16 }}>
-          <button onClick={salvar} disabled={salvando} style={btnSalvar}>
-            {salvando ? 'Salvando…' : `Salvar chamada · ${lista.length} pessoas`}
-          </button>
-        </div>
+          <div style={{ fontSize: 12, color: 'var(--g)', margin: '4px 2px 12px' }}>Toque em quem <b style={{ color: 'var(--red)' }}>faltou</b>. O resto já conta presente.</div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {lista.map(m => {
+              const e = getM(m.id)
+              return (
+                <div key={m.id} onClick={() => toggle(m.id)} style={linha(e.presente)}>
+                  <div style={avatar(corDe(m.nome))}>{iniciais(m.nome)}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', lineHeight: 1.25 }}>{m.nome}</div>
+                    {!e.presente
+                      ? <input value={e.motivo} onClick={ev => ev.stopPropagation()} onChange={ev => setMotivo(m.id, ev.target.value)} placeholder="motivo (opcional)"
+                          style={{ marginTop: 3, background: 'transparent', border: 'none', borderBottom: '1px solid var(--bd)', color: 'var(--gl)', fontSize: 11.5, padding: '2px 0', width: '100%' }} />
+                      : <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 1 }}>Presente</div>}
+                  </div>
+                  {e.presente ? <div style={marcaPresente}><Check size={16} /></div> : <div style={marcaFalta}>Faltou</div>}
+                </div>
+              )
+            })}
+          </div>
+
+          {lista.length > 0 && (
+            <div style={{ position: 'sticky', bottom: 10, marginTop: 16 }}>
+              <button onClick={salvar} disabled={salvando} style={btnSalvar}>
+                {salvando ? 'Salvando…' : `Salvar chamada · ${lista.length} pessoas`}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </>
   )
@@ -442,6 +488,12 @@ const avatar = (cor) => ({ width: 40, height: 40, borderRadius: '50%', backgroun
 const marcaPresente = { width: 34, height: 34, borderRadius: '50%', border: '2px solid var(--grn)', background: 'rgba(52,179,122,.14)', color: 'var(--grn)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }
 const marcaFalta = { fontSize: 12, fontWeight: 800, color: '#fff', background: 'var(--red)', padding: '7px 13px', borderRadius: 999, flexShrink: 0 }
 const btnSalvar = { width: '100%', background: 'var(--cy)', color: '#04201d', border: 'none', borderRadius: 16, padding: '15px', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 10px 24px -10px var(--cy)' }
+const navBtn = { width: 40, height: 40, borderRadius: 12, background: 'var(--s1)', border: '1px solid var(--bd)', color: 'var(--gl)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }
+const cultoPill = (on, esp) => ({
+  background: on ? 'var(--cy)' : 'var(--s1)', color: on ? '#04201d' : (esp ? 'var(--cy)' : 'var(--gl)'),
+  border: `1px solid ${on ? 'var(--cy)' : (esp ? 'var(--cgl)' : 'var(--bd)')}`, borderRadius: 14, padding: '7px 13px',
+  fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, textAlign: 'center', lineHeight: 1.3,
+})
 
 function Stat({ n, label, cor }) {
   return (
