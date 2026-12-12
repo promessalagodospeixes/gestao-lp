@@ -7,7 +7,7 @@ import { SecHeader, Btn, Modal, FormGrid, FG, Tag, Empty } from '../components/U
 import { Plus, Trash2 } from 'lucide-react'
 
 const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
-const TURMAS = ['Nave','Jovens','Adolescentes','Juvenil','Crianças','Batismal','Geral']
+const TURMAS = ['Nave','Jovens','Adolescentes','Juniores','Crianças','Batismal','Geral']
 
 export default function Devocional() {
   const { state, dispatch } = useStore()

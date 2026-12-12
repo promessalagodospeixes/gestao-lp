@@ -10,7 +10,7 @@ import { Plus, Trash2, FileDown, Save, Sparkles, Map, Send, Check, Mail, Message
 import LicoesEB from '../components/LicoesEB.jsx'
 import SeletorPessoa from '../components/SeletorPessoa.jsx'
 
-const CLASSES = ['Nave','Jovens','Adolescentes','Juvenil','Crianças','Batismal']
+const CLASSES = ['Nave','Jovens','Adolescentes','Juniores','Crianças','Batismal']
 const HAS_AUX = ['Nave','Crianças']
 
 export default function EscalaEB() {
