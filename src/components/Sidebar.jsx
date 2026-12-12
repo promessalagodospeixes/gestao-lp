@@ -4,7 +4,7 @@ import {
   LayoutDashboard, CalendarCheck2, BookOpen, Music4, Mic2, Disc3,
   CalendarDays, Megaphone, HeartHandshake, Users, SlidersHorizontal, Crown,
   Wallet, UserCog, Inbox, FileText, TriangleAlert, ClipboardList, LogOut, Globe,
-  ClipboardCheck, Activity
+  ClipboardCheck, Activity, HandHeart
 } from 'lucide-react'
 
 // Ícone por id de página (substitui os emojis)
@@ -30,6 +30,7 @@ const ICONS = {
   ocorrencias: TriangleAlert,
   auditoria: ClipboardList,
   site: Globe,
+  oracao: HandHeart,
 }
 
 const SOLIC_BASE = { id: 'solicitacoes', label: 'Solicitações' }
@@ -80,34 +81,40 @@ function buildNav(user) {
 const NAV = {
   pastor: [
     { sec: 'Principal', items: [{ id: 'dashboard', label: 'Dashboard' }] },
-    { sec: 'Escala', items: [
+    { sec: 'Cultos', items: [
       { id: 'escala-culto', label: 'Escala de Culto' },
-      { id: 'escala-eb', label: 'Escola Bíblica' },
       { id: 'escala-louvor', label: 'Equipe de Louvor' },
+      { id: 'musicas', label: 'Músicas' },
       { id: 'pregacao', label: 'Pregação' },
     ]},
+    { sec: 'Escola Bíblica', items: [
+      { id: 'escala-eb', label: 'Escola Bíblica' },
+      { id: 'chamada', label: 'Chamada' },
+    ]},
+    { sec: 'Membros', items: [
+      { id: 'membros', label: 'Membros' },
+      { id: 'frequencia', label: 'Frequência' },
+      { id: 'lideranca', label: 'Liderança' },
+    ]},
+    { sec: 'Financeiro', items: [
+      { id: 'financeiro', label: 'Financeiro' },
+    ]},
     { sec: 'Igreja', items: [
-      { id: 'musicas', label: 'Músicas' },
       { id: 'agenda', label: 'Agenda' },
       { id: 'avisos', label: 'Avisos' },
     ]},
-    { sec: 'EB', items: [
-      { id: 'devocional', label: 'Devocional' },
-      { id: 'chamada', label: 'Chamada' },
-    ]},
-    { sec: 'Gestão', items: [
-      { id: 'membros', label: 'Membros' },
-      { id: 'frequencia', label: 'Frequência' },
-      { id: 'funcoes', label: 'Registro de Funções' },
-      { id: 'lideranca', label: 'Liderança' },
-      { id: 'financeiro', label: 'Financeiro' },
-      { id: 'usuarios', label: 'Usuários' },
-      SOLIC_BASE,
+    { sec: 'Secretaria', items: [
       { id: 'atas', label: 'Secretaria' },
+      SOLIC_BASE,
+      { id: 'usuarios', label: 'Usuários' },
+      { id: 'funcoes', label: 'Registro de Funções' },
       { id: 'ocorrencias', label: 'Ocorrências' },
+    ]},
+    { sec: 'Avançado', items: [
       { id: 'auditoria', label: 'Auditoria' },
       { id: 'site', label: 'Site Público' },
       { id: 'oracao', label: 'Mural de Oração' },
+      { id: 'devocional', label: 'Devocional' },
     ]},
   ],
   secretario: [
