@@ -83,7 +83,7 @@ input, select, textarea {
   font-family: var(--font-body);
   background: #10141a;
   border: 1px solid rgba(255,255,255,.10);
-  border-radius: 9px;
+  border-radius: 11px;
   padding: 10px 12px;
   color: var(--w);
   font-size: 13.5px;

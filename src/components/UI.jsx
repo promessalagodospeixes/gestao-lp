@@ -2,7 +2,7 @@
 import { useEffect } from 'react'
 
 export function Card({ children, style }) {
-  return <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:14, overflow:'hidden', marginBottom:14, ...style }}>{children}</div>
+  return <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:18, overflow:'hidden', marginBottom:14, boxShadow:'0 1px 2px rgba(0,0,0,.18)', ...style }}>{children}</div>
 }
 
 export function CardHeader({ title, subtitle, actions }) {
@@ -47,7 +47,7 @@ export function Btn({ children, onClick, variant='cyan', size='sm', style, disab
     <button
       onClick={onClick}
       disabled={disabled}
-      style={{ fontFamily:'inherit', fontWeight:700, borderRadius:9, whiteSpace:'nowrap', cursor:disabled?'not-allowed':'pointer', opacity:disabled?.6:1, display:'inline-flex', alignItems:'center', gap:6, transition:'all .15s', ...variants[variant], ...sizes[size], ...style }}
+      style={{ fontFamily:'inherit', fontWeight:700, borderRadius:11, whiteSpace:'nowrap', cursor:disabled?'not-allowed':'pointer', opacity:disabled?.6:1, display:'inline-flex', alignItems:'center', gap:6, transition:'all .15s', ...variants[variant], ...sizes[size], ...style }}
     >
       {children}
     </button>
@@ -109,7 +109,7 @@ export function Tag({ children, color='gray' }) {
     red: { background:'rgba(239,91,91,.12)', color:'var(--red)', border:'1px solid rgba(239,91,91,.3)' },
     orange: { background:'rgba(216,162,74,.12)', color:'var(--yel)', border:'1px solid rgba(216,162,74,.3)' },
   }
-  return <span style={{ display:'inline-block', padding:'3px 9px', borderRadius:7, fontSize:10, fontWeight:700, letterSpacing:'.3px', textTransform:'uppercase', margin:1, ...colors[color] }}>{children}</span>
+  return <span style={{ display:'inline-block', padding:'3px 10px', borderRadius:999, fontSize:10, fontWeight:700, letterSpacing:'.3px', textTransform:'uppercase', margin:1, ...colors[color] }}>{children}</span>
 }
 
 export function FormGrid({ children }) {
