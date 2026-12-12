@@ -4,7 +4,7 @@ import {
   LayoutDashboard, CalendarCheck2, BookOpen, Music4, Mic2, Disc3,
   CalendarDays, Megaphone, HeartHandshake, Users, SlidersHorizontal, Crown,
   Wallet, UserCog, Inbox, FileText, TriangleAlert, ClipboardList, LogOut, Globe,
-  ClipboardCheck
+  ClipboardCheck, Activity
 } from 'lucide-react'
 
 // Ícone por id de página (substitui os emojis)
@@ -20,6 +20,7 @@ const ICONS = {
   devocional: HeartHandshake,
   membros: Users,
   chamada: ClipboardCheck,
+  frequencia: Activity,
   funcoes: SlidersHorizontal,
   lideranca: Crown,
   financeiro: Wallet,
@@ -45,6 +46,7 @@ const ALL_ITEMS = [
   { id:'avisos', label:'Avisos' },
   { id:'membros', label:'Membros' },
   { id:'chamada', label:'Chamada' },
+  { id:'frequencia', label:'Frequência' },
   { id:'funcoes', label:'Registro de Funções' },
   { id:'lideranca', label:'Liderança' },
   { id:'financeiro', label:'Financeiro' },
@@ -95,6 +97,7 @@ const NAV = {
     ]},
     { sec: 'Gestão', items: [
       { id: 'membros', label: 'Membros' },
+      { id: 'frequencia', label: 'Frequência' },
       { id: 'funcoes', label: 'Registro de Funções' },
       { id: 'lideranca', label: 'Liderança' },
       { id: 'financeiro', label: 'Financeiro' },
@@ -126,6 +129,7 @@ const NAV = {
     ]},
     { sec: 'Gestão', items: [
       { id: 'membros', label: 'Membros' },
+      { id: 'frequencia', label: 'Frequência' },
       { id: 'funcoes', label: 'Registro de Funções' },
       { id: 'lideranca', label: 'Liderança' },
       { id: 'financeiro', label: 'Financeiro' },

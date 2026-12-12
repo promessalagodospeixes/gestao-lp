@@ -16,6 +16,7 @@ import Agenda from '../pages/Agenda.jsx'
 import Avisos from '../pages/Avisos.jsx'
 import Membros from '../pages/Membros.jsx'
 import Chamada from '../pages/Chamada.jsx'
+import Frequencia from '../pages/Frequencia.jsx'
 import Lideranca from '../pages/Lideranca.jsx'
 import Financeiro from '../pages/Financeiro.jsx'
 import Usuarios from '../pages/Usuarios.jsx'
@@ -40,6 +41,7 @@ const TITLES = {
   avisos: 'Avisos',
   membros: 'Membros',
   chamada: 'Chamada',
+  frequencia: 'Frequência',
   lideranca: 'Liderança',
   financeiro: 'Financeiro',
   usuarios: 'Usuários',
@@ -64,6 +66,7 @@ const PAGES = {
   avisos: Avisos,
   membros: Membros,
   chamada: Chamada,
+  frequencia: Frequencia,
   lideranca: Lideranca,
   financeiro: Financeiro,
   usuarios: Usuarios,
