@@ -1,31 +1,33 @@
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  /* superfícies — carvão com profundidade (antes: preto puro chapado) */
-  --bg:  #0f1216;   /* fundo do app        (era #111111) */
-  --s1:  #171b21;   /* cartão / sidebar    (era #1a1a1a) */
-  --s2:  #1e232b;   /* cabeçalho de cartão (era #222222) */
-  --s3:  #262c35;   /* hover / nested      (era #2a2a2a) */
-  --bd:  rgba(255,255,255,.07);  /* bordas sutis (era #2e2e2e) */
+  /* TEMA CLARO — superfícies claras, limpas e com respiro */
+  --bg:  #eef1f5;   /* fundo do app */
+  --s1:  #ffffff;   /* cartão / sidebar */
+  --s2:  #f4f6f9;   /* cabeçalho de cartão / painel sutil */
+  --s3:  #e7ebf1;   /* hover / nested */
+  --bd:  rgba(18,26,33,.10);  /* bordas sutis escuras sobre claro */
 
-  /* acento único — teal refinado (antes: ciano neon #00BCD4) */
-  --cy:   #2bb8b0;
-  --cdim: rgba(43,184,176,.12);
-  --cgl:  rgba(43,184,176,.28);
+  /* acento único — teal (um pouco mais fundo p/ contraste no branco) */
+  --cy:   #159488;
+  --cdim: rgba(21,148,136,.10);
+  --cgl:  rgba(21,148,136,.30);
 
-  /* texto */
-  --w:  #eef2f5;   /* títulos     (era #ffffff) */
-  --tx: #d4dae0;   /* corpo       (era #dddddd) */
-  --gl: #aab3bd;   /* secundário  (era #bbbbbb) */
-  --g:  #7d8791;   /* rótulos     (era #777777) */
+  /* texto — escuro sobre claro */
+  --w:  #141a21;   /* títulos */
+  --tx: #2b343d;   /* corpo */
+  --gl: #566069;   /* secundário */
+  --g:  #828c96;   /* rótulos */
 
-  /* estados — use com PARCIMÔNIA (só onde comunicam status) */
-  --red: #ef5b5b;
-  --grn: #34b37a;
-  --yel: #d8a24a;
+  /* estados — tons que contrastam no claro */
+  --red: #d64545;
+  --grn: #2a9d6f;
+  --yel: #b07d26;
 
-  /* tipografia — troca a fonte "de terminal" por uma sans limpa */
-  --font-display: 'Manrope', sans-serif;   /* era 'Bebas Neue' */
+  /* fundo de campos de formulário */
+  --field: #ffffff;
+
+  --font-display: 'Manrope', sans-serif;
   --font-body:    'Inter', sans-serif;
 }
 
@@ -81,8 +83,8 @@ html, body, #root {
 
 input, select, textarea {
   font-family: var(--font-body);
-  background: #10141a;
-  border: 1px solid rgba(255,255,255,.10);
+  background: var(--field);
+  border: 1px solid rgba(18,26,33,.16);
   border-radius: 11px;
   padding: 10px 12px;
   color: var(--w);
@@ -90,10 +92,10 @@ input, select, textarea {
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
   width: 100%;
-  color-scheme: dark;
+  color-scheme: light;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--cy); box-shadow: 0 0 0 3px var(--cdim); }
-select option { background: #10141a; }
+select option { background: var(--field); }
 textarea { resize: vertical; min-height: 70px; }
 label { font-size: 11px; color: var(--g); letter-spacing: .3px; text-transform: none; font-weight: 600; }
 
