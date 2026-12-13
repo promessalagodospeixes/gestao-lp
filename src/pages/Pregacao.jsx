@@ -132,6 +132,7 @@ export default function Pregacao() {
   }
   const [mes, setMes] = useState(now.getMonth())
   const [ano, setAno] = useState(now.getFullYear())
+  const [selPreg, setSelPreg] = useState('') // dia selecionado (dias em pílula)
 
   // Mapa local de pregadores por slot do mês: { 'sab-0': 'Nome', 'dom-0': '' }
   const [escLocal, setEscLocal] = useState({})
@@ -411,8 +412,31 @@ export default function Pregacao() {
 
           <datalist id="lista-pregadores">{pregadores.map(p=><option key={p} value={p}/>)}</datalist>
 
+          {cultos.length === 0 ? <Empty icon="⛪" text={`Nenhum culto em ${MESES[mes]}.`} /> : (() => {
+            const slotId = (c) => `${c.tipo}-${c.idx}`
+            const hojeStr = new Date().toISOString().slice(0,10)
+            const sel = cultos.find(c => slotId(c) === selPreg)
+              || cultos.find(c => c.data.toISOString().slice(0,10) >= hojeStr) || cultos[cultos.length-1]
+            const diaMes = (dt) => { const s=dt.toISOString().slice(0,10); const[,mm,dd]=s.split('-'); return `${dd}/${mm}` }
+            return (
+          <>
+          <div style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
+            {cultos.map(c=>{
+              const on = sel && slotId(sel)===slotId(c)
+              return (
+                <button key={slotId(c)} onClick={()=>setSelPreg(slotId(c))} style={{
+                  background:on?'var(--cy)':'var(--s1)', color:on?'#fff':(c.esp?'var(--cy)':'var(--gl)'),
+                  border:`1px solid ${on?'var(--cy)':(c.esp?'var(--cgl)':'var(--bd)')}`,
+                  borderRadius:14,padding:'7px 13px',fontSize:12.5,fontWeight:700,whiteSpace:'nowrap',cursor:'pointer',fontFamily:'inherit',flexShrink:0,textAlign:'center',lineHeight:1.3,
+                }}>
+                  <span style={{fontSize:10,opacity:.8,display:'block'}}>{diaMes(c.data)}</span>
+                  {c.esp?`⭐ ${c.esp.nome}`:(c.tipo==='sab'?'Sáb manhã':'Dom noite')}
+                </button>
+              )
+            })}
+          </div>
           <div style={{display:'flex',flexDirection:'column',gap:8}}>
-            {cultos.map(c => {
+            {(sel?[sel]:[]).map(c => {
               const key = `${c.tipo}-${c.idx}`
               const ex = findEsc(c.tipo, c.idx)
               const pregador = escLocal[key] ?? (ex?.pregador||'')
@@ -490,6 +514,8 @@ export default function Pregacao() {
               )
             })}
           </div>
+          </>
+          )})()}
         </div>
       )}
 
