@@ -31,6 +31,7 @@ export default function EscalaCulto() {
   const [confResp, setConfResp] = useState('sim')
   const [ocItens, setOcItens] = useState([])
   const [savingConf, setSavingConf] = useState(false)
+  const [selSlot, setSelSlot] = useState('') // dia selecionado no seletor de datas
   // Cultos especiais (Ceia, Vigília...)
   const [modalEsp, setModalEsp] = useState(false)
   const [espForm, setEspForm] = useState({ nome:'', data:'', hora:'', substitui:false, cancela:false })
@@ -333,7 +334,8 @@ export default function EscalaCulto() {
     const confirmado = ocs.length > 0
     const temOcorrencia = ocs.some(o=>o.funcao!=='_confirmado')
 
-    const aberto = !!cultosAbertos[slot]
+    // No modo "um dia por vez" (seletor de datas), o card do dia vem sempre aberto.
+    const aberto = cultosAbertos[slot] !== false
     const nPreenchidos = (esp ? espEscalaDe(esp).filter(it=>it.nome).length : fns.filter(f=>s[f.k]).length) + (preg?1:0)
 
     // Conflito: alguém CONFIRMOU este dia/culto mas NÃO está mais entre os escalados
@@ -349,7 +351,7 @@ export default function EscalaCulto() {
 
     return (
       <div style={{background:'var(--s1)',border:`1px solid ${cafe?'rgba(245,158,11,.4)':'var(--bd)'}`,borderRadius:10,overflow:'hidden',marginBottom:12}}>
-        <div onClick={()=>setCultosAbertos(p=>({...p,[slot]:!p[slot]}))} style={{background:cafe?'rgba(245,158,11,.08)':'var(--s2)',padding:'9px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,cursor:'pointer'}}>
+        <div onClick={()=>setCultosAbertos(p=>({...p,[slot]: p[slot]===false ? true : false}))} style={{background:cafe?'rgba(245,158,11,.08)':'var(--s2)',padding:'9px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,cursor:'pointer'}}>
           <div style={{display:'flex',alignItems:'center',gap:8}}>
             <span style={{fontSize:11,color:'var(--cy)',display:'inline-flex',transform:aberto?'rotate(90deg)':'none',transition:'transform .15s'}}><ChevronRight size={15}/></span>
             <div>
@@ -568,13 +570,40 @@ export default function EscalaCulto() {
       </div>
 
       <div className="no-print">
-        {/* Chamado como função (não como <Componente/>) para não desmontar os
-            cards a cada alteração — evita o pulo da página para o topo */}
-        {/* Nomes do cadastro disponíveis nos campos de pessoa dos cultos extras */}
         <datalist id="membros-datalist">
           {[...(membros||[])].map(m=>m.nome).sort().map(n=><option key={n} value={n}>{nomeDisp(n, membros)}</option>)}
         </datalist>
-        {cultosMes.map(c=><div key={`${c.tipo}-${c.idx}`}>{CultoCard({data:c.data,tipo:c.tipo,idx:c.idx,esp:c.esp,cancelado:c.cancelado,motivo:c.motivo})}</div>)}
+        {(() => {
+          const slotId = (c) => `${c.tipo}-${c.idx}`
+          const hojeStr = new Date().toISOString().slice(0,10)
+          const sel = cultosMes.find(c => slotId(c) === selSlot)
+            || cultosMes.find(c => c.data.toISOString().slice(0,10) >= hojeStr && !c.cancelado)
+            || cultosMes[cultosMes.length-1]
+          if (!cultosMes.length) return <div style={{color:'var(--g)',textAlign:'center',padding:'30px 0',fontSize:13}}>Nenhum culto em {MESES[mes]}.</div>
+          const diaMes = (dt) => { const s=dt.toISOString().slice(0,10); const[,mm,dd]=s.split('-'); return `${dd}/${mm}` }
+          return (
+            <>
+              {/* seletor de datas — dias em pílula */}
+              <div style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
+                {cultosMes.map(c=>{
+                  const on = sel && slotId(sel)===slotId(c)
+                  return (
+                    <button key={slotId(c)} onClick={()=>setSelSlot(slotId(c))} style={{
+                      background: on?'var(--cy)':(c.cancelado?'rgba(214,69,69,.08)':'var(--s1)'),
+                      color: on?'#fff':(c.cancelado?'var(--red)':(c.esp?'var(--cy)':'var(--gl)')),
+                      border:`1px solid ${on?'var(--cy)':(c.cancelado?'rgba(214,69,69,.3)':(c.esp?'var(--cgl)':'var(--bd)'))}`,
+                      borderRadius:14,padding:'7px 13px',fontSize:12.5,fontWeight:700,whiteSpace:'nowrap',cursor:'pointer',fontFamily:'inherit',flexShrink:0,textAlign:'center',lineHeight:1.3,
+                    }}>
+                      <span style={{fontSize:10,opacity:.8,display:'block'}}>{diaMes(c.data)}</span>
+                      {c.cancelado?'🚫 sem culto':(c.esp?`⭐ ${c.esp.nome}`:(c.tipo==='sab'?'Sáb manhã':'Dom noite'))}
+                    </button>
+                  )
+                })}
+              </div>
+              {sel && <div>{CultoCard({data:sel.data,tipo:sel.tipo,idx:sel.idx,esp:sel.esp,cancelado:sel.cancelado,motivo:sel.motivo})}</div>}
+            </>
+          )
+        })()}
       </div>
 
       {/* Mapa imprimível — oculto na tela, visível ao imprimir */}
