@@ -123,12 +123,17 @@ export function FG({ children, full, style }) {
 
 export function Modal({ id, title, onClose, children, footer, wide }) {
   useEffect(() => {
+    // Trava o fundo enquanto QUALQUER modal está aberto (senão o toque "vaza" e rola a tela de trás).
+    // Usa um contador global pra que vários modais em sequência não deixem o scroll preso.
     const el = document.querySelector('.gestao-content')
-    const saved = el?.scrollTop ?? 0
-    // trava o fundo enquanto o modal está aberto (senão o toque "vaza" e rola a tela de trás)
-    const prevOv = el?.style.overflow
-    if (el) el.style.overflow = 'hidden'
-    return () => { if (el) { el.style.overflow = prevOv || ''; requestAnimationFrame(() => { el.scrollTop = saved }) } }
+    if (!el) return
+    const saved = el.scrollTop
+    Modal._open = (Modal._open || 0) + 1
+    el.style.overflow = 'hidden'
+    return () => {
+      Modal._open = Math.max(0, (Modal._open || 1) - 1)
+      if (Modal._open === 0) { el.style.overflow = ''; requestAnimationFrame(() => { el.scrollTop = saved }) }
+    }
   }, [])
   return (
     <div style={styles.ov} onClick={(e) => e.target === e.currentTarget && onClose()}>

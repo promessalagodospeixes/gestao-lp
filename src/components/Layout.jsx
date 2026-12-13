@@ -87,12 +87,12 @@ const PAGES = {
 
 // Barra inferior do celular: 4 atalhos principais por perfil + "Mais" (abre o menu completo).
 const MOBILE_NAV = {
-  pastor: [['dashboard', 'Início', LayoutDashboard], ['cultos', 'Cultos', CalendarCheck2], ['chamada', 'Chamada', ClipboardCheck], ['membros', 'Membros', Users]],
-  secretario: [['dashboard', 'Início', LayoutDashboard], ['cultos', 'Cultos', CalendarCheck2], ['chamada', 'Chamada', ClipboardCheck], ['membros', 'Membros', Users]],
+  pastor: [['dashboard', 'Início', LayoutDashboard], ['cultos', 'Cultos', CalendarCheck2], ['escala-eb', 'Escola', BookOpen], ['membros', 'Membros', Users]],
+  secretario: [['dashboard', 'Início', LayoutDashboard], ['cultos', 'Cultos', CalendarCheck2], ['escala-eb', 'Escola', BookOpen], ['membros', 'Membros', Users]],
   tesoureiro: [['dashboard', 'Início', LayoutDashboard], ['financeiro', 'Financeiro', Wallet], ['agenda', 'Agenda', CalendarDays], ['avisos', 'Avisos', Megaphone]],
   'gestor-vocal': [['dashboard', 'Início', LayoutDashboard], ['escala-louvor', 'Louvor', Music4], ['musicas', 'Músicas', Music4], ['agenda', 'Agenda', CalendarDays]],
   'gestor-instrumental': [['dashboard', 'Início', LayoutDashboard], ['escala-louvor', 'Louvor', Music4], ['musicas', 'Músicas', Music4], ['agenda', 'Agenda', CalendarDays]],
-  professor: [['dashboard', 'Início', LayoutDashboard], ['escala-eb', 'Escola', BookOpen], ['chamada', 'Chamada', ClipboardCheck], ['agenda', 'Agenda', CalendarDays]],
+  professor: [['dashboard', 'Início', LayoutDashboard], ['escala-eb', 'Escola', BookOpen], ['agenda', 'Agenda', CalendarDays], ['avisos', 'Avisos', Megaphone]],
   default: [['dashboard', 'Início', LayoutDashboard], ['agenda', 'Agenda', CalendarDays], ['avisos', 'Avisos', Megaphone], ['musicas', 'Músicas', Music4]],
 }
 

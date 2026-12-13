@@ -8,6 +8,7 @@ import { MESES, getSabDom, fmtBR, isCafeConexao, isAdmin, waLink, MSG_EB, nomeDi
 import { Tabs, MonthNav, Btn, BtnGroup, Modal, FormGrid, FG } from '../components/UI.jsx'
 import { Plus, Trash2, FileDown, Save, Sparkles, Map, Send, Check, Mail, MessageCircle, Printer, BookOpen } from 'lucide-react'
 import LicoesEB from '../components/LicoesEB.jsx'
+import ChamadaEB from './Chamada.jsx'
 import SeletorPessoa from '../components/SeletorPessoa.jsx'
 
 const CLASSES = ['Nave','Jovens','Adolescentes','Juniores','Crianças','Batismal']
@@ -332,9 +333,10 @@ export default function EscalaEB() {
 
   return (
     <div>
-      <Tabs tabs={[{id:'escala',label:'📅 Escala da EB'},{id:'licoes',label:'📖 Lições & Aulas'}]} active={tab} onChange={setTab} />
+      <Tabs tabs={[{id:'escala',label:'📅 Escala'},{id:'chamada',label:'✅ Chamada & Matrícula'},{id:'licoes',label:'📖 Lições & Aulas'}]} active={tab} onChange={setTab} />
 
       {tab === 'licoes' && <LicoesEB classes={CLASSES} />}
+      {tab === 'chamada' && <ChamadaEB soEB />}
 
       {tab === 'escala' && (<>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14,flexWrap:'wrap',gap:8}}>

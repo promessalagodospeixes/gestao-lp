@@ -24,7 +24,7 @@ function sabadoRef() {
 }
 const mesmoId = (a, b) => String(a) === String(b)
 
-export default function Chamada() {
+export default function Chamada({ soEB = false }) {
   const { state, dispatch } = useStore()
   const { user, membros, matriculas, presencaEB, ebLicoes, ebAulas } = state
   const admin = isAdmin(user)
@@ -162,7 +162,7 @@ export default function Chamada() {
       {/* seletor de modo */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
         <ModoBtn on={modo === 'eb'} onClick={() => setModo('eb')} icon={<ClipboardCheck size={16} />}>Escola Bíblica</ModoBtn>
-        <ModoBtn on={modo === 'culto'} onClick={() => setModo('culto')} icon={<Church size={16} />}>Culto</ModoBtn>
+        {!soEB && <ModoBtn on={modo === 'culto'} onClick={() => setModo('culto')} icon={<Church size={16} />}>Culto</ModoBtn>}
         {admin && <ModoBtn on={modo === 'matricula'} onClick={() => setModo('matricula')} icon={<GraduationCap size={16} />}>Matrícula</ModoBtn>}
       </div>
 

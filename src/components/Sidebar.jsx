@@ -93,7 +93,6 @@ const NAV = {
     ]},
     { sec: 'Escola Bíblica', items: [
       { id: 'escala-eb', label: 'Escola Bíblica' },
-      { id: 'chamada', label: 'Chamada' },
       { id: 'devocional', label: 'Devocional' },
     ]},
     { sec: 'Financeiro', items: [
@@ -133,7 +132,6 @@ const NAV = {
     ]},
     { sec: 'EB', items: [
       { id: 'devocional', label: 'Devocional' },
-      { id: 'chamada', label: 'Chamada' },
     ]},
     { sec: 'Gestão', items: [
       { id: 'membros', label: 'Membros' },
@@ -185,7 +183,6 @@ const NAV = {
     { sec: 'EB', items: [
       { id: 'devocional', label: 'Devocional' },
       { id: 'escala-eb', label: 'Escola Bíblica' },
-      { id: 'chamada', label: 'Chamada' },
     ]},
     { sec: 'Igreja', items: [
       { id: 'musicas', label: 'Músicas' },
