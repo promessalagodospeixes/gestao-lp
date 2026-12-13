@@ -276,43 +276,77 @@ const iso = (d) => {
   return z.toISOString().slice(0, 10)
 }
 
-export function CultoChamada({ porId, ativos }) { return <Culto porId={porId} ativos={ativos} /> }
+export function CultoChamada({ ativos }) { return <Culto ativos={ativos} /> }
 
-function Culto({ porId, ativos }) {
-  const { state, dispatch } = useStore()
-  const { user, presencaCulto, presencaEB, cultosEspeciais } = state
+function Culto({ ativos }) {
+  const { state } = useStore()
+  const { cultosEspeciais } = state
   const hoje = new Date()
   const [mes, setMes] = useState(hoje.getMonth())
   const [ano, setAno] = useState(hoje.getFullYear())
-  const [salvando, setSalvando] = useState(false)
 
-  // Cultos REAIS do mês (sábados, domingos e especiais) — já sem os dias "sem culto"
   const cultos = useMemo(
     () => getCultosOrdenados(mes, ano, cultosEspeciais || []),
     [mes, ano, cultosEspeciais]
   )
-
-  // culto selecionado: o mais próximo de hoje por padrão
   const [selData, setSelData] = useState('')
   const sel = useMemo(() => {
     if (!cultos.length) return null
     const achado = cultos.find(c => iso(c.data) === selData)
     if (achado) return achado
-    // padrão: o próximo culto a partir de hoje, senão o último
     const hojeIso = iso(new Date())
     return cultos.find(c => iso(c.data) >= hojeIso) || cultos[cultos.length - 1]
   }, [cultos, selData])
 
-  const data = sel ? iso(sel.data) : ''
-  const culto = sel ? cultoNomeDe(sel) : ''
-  const isSab = sel ? sel.tipo === 'sab' : false
+  const mudaMes = (d) => {
+    let m = mes + d, a = ano
+    if (m < 0) { m = 11; a-- } else if (m > 11) { m = 0; a++ }
+    setMes(m); setAno(a); setSelData('')
+  }
+  const diaMes = (d) => { const [, mm, dd] = d.split('-'); return `${dd}/${mm}` }
 
-  const lista = useMemo(
-    () => [...ativos].sort((a, b) => String(a.nome).localeCompare(String(b.nome))),
-    [ativos]
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+        <button onClick={() => mudaMes(-1)} style={navBtn}><ChevronLeft size={18} /></button>
+        <div style={{ flex: 1, textAlign: 'center', fontWeight: 800, fontSize: 15, color: 'var(--w)' }}>{MESES[mes]} {ano}</div>
+        <button onClick={() => mudaMes(1)} style={navBtn}><ChevronRight size={18} /></button>
+      </div>
+      {cultos.length === 0 ? (
+        <Empty icon="⛪" text={`Nenhum culto em ${MESES[mes]}. Monte a escala em Cultos → Registro de Culto.`} />
+      ) : (
+        <>
+          <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 12 }}>
+            {cultos.map(c => {
+              const di = iso(c.data)
+              const on = sel && iso(sel.data) === di && cultoNomeDe(sel) === cultoNomeDe(c)
+              return (
+                <button key={di + cultoNomeDe(c)} onClick={() => setSelData(di)} style={cultoPill(on, !!c.esp)}>
+                  <span style={{ fontSize: 10, opacity: .75, display: 'block' }}>{diaMes(di)}</span>
+                  {c.esp ? `⭐ ${c.esp.nome}` : cultoLabelDe(c)}
+                </button>
+              )
+            })}
+          </div>
+          {sel && <PresencaDoDia data={iso(sel.data)} culto={cultoNomeDe(sel)} isSab={sel.tipo === 'sab'} rotulo={cultoLabelDe(sel)} ativos={ativos} />}
+        </>
+      )}
+    </>
   )
+}
 
-  // quem esteve presente em alguma classe da EB nesse dia (liga sábado → culto)
+// Marcação de presença de UM culto (dia + culto já definidos).
+// Usado na aba Presença e também dentro do Registro de Culto (mesmo dia da escala).
+export function PresencaDoDia({ data, culto, isSab, rotulo, ativos }) {
+  const { state, dispatch } = useStore()
+  const { user, presencaCulto, presencaEB, membros } = state
+  const [salvando, setSalvando] = useState(false)
+
+  const lista = useMemo(() => {
+    const base = ativos || (membros || []).filter(m => m.ativo !== false)
+    return [...base].sort((a, b) => String(a.nome).localeCompare(String(b.nome)))
+  }, [ativos, membros])
+
   const presentesEB = useMemo(() => {
     const s = new Set()
     if (isSab) (presencaEB || []).forEach(p => { if (p.data === data && p.presente) s.add(String(p.membro_id)) })
@@ -344,7 +378,6 @@ function Culto({ porId, ativos }) {
   const faltas = lista.length - presentes
 
   const salvar = async () => {
-    if (!sel) return
     setSalvando(true)
     try {
       for (const m of lista) {
@@ -359,27 +392,20 @@ function Culto({ porId, ativos }) {
       const novos = lista.map(m => { const e = getM(m.id); return { data, culto, membro_id: m.id, nome: m.nome, presente: e.presente, motivo: e.presente ? null : e.motivo } })
       const resto = (presencaCulto || []).filter(p => !(p.data === data && p.culto === culto))
       dispatch({ type: 'SET', key: 'presencaCulto', value: [...resto, ...novos] })
-      dispatch({ type: 'TOAST', value: `✅ Culto salvo — ${presentes} presente(s), ${faltas} falta(s).` })
+      dispatch({ type: 'TOAST', value: `✅ Presença salva — ${presentes} presente(s), ${faltas} falta(s).` })
     } catch {
-      dispatch({ type: 'TOAST', value: '⚠ Erro ao salvar o culto.' })
+      dispatch({ type: 'TOAST', value: '⚠ Erro ao salvar a presença.' })
     }
     setSalvando(false)
   }
 
-  const mudaMes = (d) => {
-    let m = mes + d, a = ano
-    if (m < 0) { m = 11; a-- } else if (m > 11) { m = 0; a++ }
-    setMes(m); setAno(a); setSelData(''); setCarregado('')
-  }
-  const diaMes = (d) => { const [, mm, dd] = d.split('-'); return `${dd}/${mm}` }
-
-  // ── Link direcionado: mandar pra alguém fazer esta chamada ──
+  // ── Link direcionado ──
   const admin = isAdmin(user)
   const [linkAlvo, setLinkAlvo] = useState('')
-  const [linkOut, setLinkOut] = useState(null) // { url, nome }
+  const [linkOut, setLinkOut] = useState(null)
   const [linkBusy, setLinkBusy] = useState(false)
   const gerarLink = async () => {
-    if (!sel || !linkAlvo) return
+    if (!linkAlvo) return
     setLinkBusy(true); setLinkOut(null)
     try {
       const r = await fetch('/api/atualizar', {
@@ -401,102 +427,75 @@ function Culto({ porId, ativos }) {
 
   return (
     <>
-      {/* navegação de mês */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <button onClick={() => mudaMes(-1)} style={navBtn}><ChevronLeft size={18} /></button>
-        <div style={{ flex: 1, textAlign: 'center', fontWeight: 800, fontSize: 15, color: 'var(--w)' }}>{MESES[mes]} {ano}</div>
-        <button onClick={() => mudaMes(1)} style={navBtn}><ChevronRight size={18} /></button>
+      <Card style={{ borderRadius: 18 }}>
+        <CardBody style={{ padding: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5, color: 'var(--w)', fontWeight: 700 }}>
+            <ClipboardCheck size={18} style={{ color: 'var(--cy)' }} />
+            Presença · {rotulo || culto} · {data.split('-').reverse().join('/')}
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+            <Stat n={presentes} label="Presentes" cor="var(--grn)" />
+            <Stat n={faltas} label="Faltas" cor="var(--red)" />
+          </div>
+          {isSab && presentesEB.size > 0 && (
+            <div style={{ fontSize: 11.5, color: 'var(--cy)', marginTop: 10 }}>↳ {presentesEB.size} já vieram da Escola Bíblica deste sábado.</div>
+          )}
+        </CardBody>
+      </Card>
+
+      {admin && (
+        <Card style={{ borderRadius: 18 }}>
+          <CardBody style={{ padding: 14 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--w)' }}>Mandar link pra alguém fazer esta chamada</div>
+            <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 3, marginBottom: 10 }}>A pessoa abre o link e confirma com a data de nascimento dela. Fica registrado quem fez.</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <select value={linkAlvo} onChange={e => { setLinkAlvo(e.target.value); setLinkOut(null) }} style={{ flex: 1, background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: 'var(--w)', padding: '9px 10px', fontSize: 13 }}>
+                <option value="">— escolha a pessoa —</option>
+                {lista.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
+              </select>
+              <Btn onClick={gerarLink} disabled={linkBusy || !linkAlvo}>{linkBusy ? '...' : 'Gerar'}</Btn>
+            </div>
+            {linkOut && (
+              <div style={{ marginTop: 12, background: 'var(--s2)', border: '1px solid var(--cgl)', borderRadius: 12, padding: 12 }}>
+                <div style={{ fontSize: 12, color: 'var(--gl)', marginBottom: 8 }}>Link para <b style={{ color: 'var(--w)' }}>{linkOut.nome}</b>:</div>
+                <div style={{ fontSize: 11.5, color: 'var(--cy)', wordBreak: 'break-all', marginBottom: 10 }}>{linkOut.url}</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Btn variant="outline" size="sm" onClick={copiarLink}>Copiar</Btn>
+                  <Btn size="sm" onClick={waLink}>Enviar no WhatsApp</Btn>
+                </div>
+              </div>
+            )}
+          </CardBody>
+        </Card>
+      )}
+
+      <div style={{ fontSize: 12, color: 'var(--g)', margin: '4px 2px 12px' }}>Toque em quem <b style={{ color: 'var(--red)' }}>faltou</b>. O resto já conta presente.</div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {lista.map(m => {
+          const e = getM(m.id)
+          return (
+            <div key={m.id} onClick={() => toggle(m.id)} style={linha(e.presente)}>
+              <div style={avatar(corDe(m.nome))}>{iniciais(m.nome)}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', lineHeight: 1.25 }}>{m.nome}</div>
+                {!e.presente
+                  ? <input value={e.motivo} onClick={ev => ev.stopPropagation()} onChange={ev => setMotivo(m.id, ev.target.value)} placeholder="motivo (opcional)"
+                      style={{ marginTop: 3, background: 'transparent', border: 'none', borderBottom: '1px solid var(--bd)', color: 'var(--gl)', fontSize: 11.5, padding: '2px 0', width: '100%' }} />
+                  : <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 1 }}>Presente</div>}
+              </div>
+              {e.presente ? <div style={marcaPresente}><Check size={16} /></div> : <div style={marcaFalta}>Faltou</div>}
+            </div>
+          )
+        })}
       </div>
 
-      {cultos.length === 0 ? (
-        <Empty icon="⛪" text={`Nenhum culto em ${MESES[mes]}. Monte a escala em Cultos → Escala.`} />
-      ) : (
-        <>
-          {/* escolha do culto real do mês */}
-          <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 12 }}>
-            {cultos.map(c => {
-              const di = iso(c.data)
-              const on = sel && iso(sel.data) === di && cultoNomeDe(sel) === cultoNomeDe(c)
-              return (
-                <button key={di + cultoNomeDe(c)} onClick={() => { setSelData(di); setCarregado('') }} style={cultoPill(on, !!c.esp)}>
-                  <span style={{ fontSize: 10, opacity: .75, display: 'block' }}>{diaMes(di)}</span>
-                  {c.esp ? `⭐ ${c.esp.nome}` : cultoLabelDe(c)}
-                </button>
-              )
-            })}
-          </div>
-
-          <Card style={{ borderRadius: 18 }}>
-            <CardBody style={{ padding: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5, color: 'var(--w)', fontWeight: 700 }}>
-                <CalendarDays size={18} style={{ color: 'var(--cy)' }} />
-                {sel ? cultoLabelDe(sel) : ''} · {data.split('-').reverse().join('/')}
-              </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                <Stat n={presentes} label="Presentes" cor="var(--grn)" />
-                <Stat n={faltas} label="Faltas" cor="var(--red)" />
-              </div>
-              {isSab && presentesEB.size > 0 && (
-                <div style={{ fontSize: 11.5, color: 'var(--cy)', marginTop: 10 }}>↳ {presentesEB.size} já vieram da Escola Bíblica deste sábado.</div>
-              )}
-            </CardBody>
-          </Card>
-
-          {admin && (
-            <Card style={{ borderRadius: 18 }}>
-              <CardBody style={{ padding: 14 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--w)' }}>Mandar link pra alguém fazer esta chamada</div>
-                <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 3, marginBottom: 10 }}>A pessoa abre o link e confirma com a data de nascimento dela. Fica registrado quem fez.</div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <select value={linkAlvo} onChange={e => { setLinkAlvo(e.target.value); setLinkOut(null) }} style={{ flex: 1, background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: 'var(--w)', padding: '9px 10px', fontSize: 13 }}>
-                    <option value="">— escolha a pessoa —</option>
-                    {lista.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
-                  </select>
-                  <Btn onClick={gerarLink} disabled={linkBusy || !linkAlvo}>{linkBusy ? '...' : 'Gerar'}</Btn>
-                </div>
-                {linkOut && (
-                  <div style={{ marginTop: 12, background: 'var(--s2)', border: '1px solid var(--cgl)', borderRadius: 12, padding: 12 }}>
-                    <div style={{ fontSize: 12, color: 'var(--gl)', marginBottom: 8 }}>Link para <b style={{ color: 'var(--w)' }}>{linkOut.nome}</b>:</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--cy)', wordBreak: 'break-all', marginBottom: 10 }}>{linkOut.url}</div>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <Btn variant="outline" size="sm" onClick={copiarLink}>Copiar</Btn>
-                      <Btn size="sm" onClick={waLink}>Enviar no WhatsApp</Btn>
-                    </div>
-                  </div>
-                )}
-              </CardBody>
-            </Card>
-          )}
-
-          <div style={{ fontSize: 12, color: 'var(--g)', margin: '4px 2px 12px' }}>Toque em quem <b style={{ color: 'var(--red)' }}>faltou</b>. O resto já conta presente.</div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {lista.map(m => {
-              const e = getM(m.id)
-              return (
-                <div key={m.id} onClick={() => toggle(m.id)} style={linha(e.presente)}>
-                  <div style={avatar(corDe(m.nome))}>{iniciais(m.nome)}</div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', lineHeight: 1.25 }}>{m.nome}</div>
-                    {!e.presente
-                      ? <input value={e.motivo} onClick={ev => ev.stopPropagation()} onChange={ev => setMotivo(m.id, ev.target.value)} placeholder="motivo (opcional)"
-                          style={{ marginTop: 3, background: 'transparent', border: 'none', borderBottom: '1px solid var(--bd)', color: 'var(--gl)', fontSize: 11.5, padding: '2px 0', width: '100%' }} />
-                      : <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 1 }}>Presente</div>}
-                  </div>
-                  {e.presente ? <div style={marcaPresente}><Check size={16} /></div> : <div style={marcaFalta}>Faltou</div>}
-                </div>
-              )
-            })}
-          </div>
-
-          {lista.length > 0 && (
-            <div style={{ position: 'sticky', bottom: 10, marginTop: 16 }}>
-              <button onClick={salvar} disabled={salvando} style={btnSalvar}>
-                {salvando ? 'Salvando…' : `Salvar chamada · ${lista.length} pessoas`}
-              </button>
-            </div>
-          )}
-        </>
+      {lista.length > 0 && (
+        <div style={{ position: 'sticky', bottom: 10, marginTop: 16 }}>
+          <button onClick={salvar} disabled={salvando} style={btnSalvar}>
+            {salvando ? 'Salvando…' : `Salvar presença · ${lista.length} pessoas`}
+          </button>
+        </div>
       )}
     </>
   )

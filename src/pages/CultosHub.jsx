@@ -1,25 +1,17 @@
-import { useMemo, useState } from 'react'
-import { useStore } from '../lib/store.jsx'
-import { CalendarCheck2, Mic2, ClipboardCheck } from 'lucide-react'
+import { useState } from 'react'
+import { CalendarCheck2, Mic2 } from 'lucide-react'
 import EscalaCulto from './EscalaCulto.jsx'
 import Pregacao from './Pregacao.jsx'
-import { CultoChamada } from './Chamada.jsx'
 
 // Hub de Cultos: tudo que envolve o culto num lugar só, em abas.
-// Escala · Louvor · Músicas · Pregação · Presença
+// Registro de Culto (escala + presença no mesmo dia) · Pregação
 export default function CultosHub() {
-  const { state } = useStore()
-  const { membros } = state
   const [aba, setAba] = useState(() => localStorage.getItem('gestao-lp-cultos-aba') || 'escala')
   const troca = (id) => { setAba(id); localStorage.setItem('gestao-lp-cultos-aba', id) }
-
-  const ativos = useMemo(() => (membros || []).filter(m => m.ativo !== false), [membros])
-  const porId = useMemo(() => Object.fromEntries(ativos.map(m => [String(m.id), m])), [ativos])
 
   const TABS = [
     { id: 'escala', label: 'Registro de Culto', icon: CalendarCheck2 },
     { id: 'pregacao', label: 'Pregação', icon: Mic2 },
-    { id: 'presenca', label: 'Presença', icon: ClipboardCheck },
   ]
 
   return (
@@ -41,7 +33,6 @@ export default function CultosHub() {
 
       {aba === 'escala' && <EscalaCulto />}
       {aba === 'pregacao' && <Pregacao />}
-      {aba === 'presenca' && <div style={{ maxWidth: 680, margin: '0 auto' }}><CultoChamada porId={porId} ativos={ativos} /></div>}
     </div>
   )
 }

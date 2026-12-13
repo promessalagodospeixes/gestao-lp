@@ -3,6 +3,8 @@ import SeloEnvio, { ultimoEnvio } from '../components/SeloEnvio.jsx'
 import ConfDot, { statusConf, corConf } from '../components/ConfDot.jsx'
 import ContatoRapido from '../components/ContatoRapido.jsx'
 import SeletorPessoa from '../components/SeletorPessoa.jsx'
+import { PresencaDoDia } from './Chamada.jsx'
+import { ClipboardList } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { dbUpsert, dbInsert, dbDelete, getToken } from '../lib/supabase.js'
 import { MESES, getSabDom, getCultosOrdenados, cultoNomeDe, cultoLabelDe, fmtBR, isPastor, isAdmin, isCafeConexao, waLink, MSG_ESCALA, MSG_GRUPO_CULTO, nomeDisp, grupoFuncao } from '../lib/utils.js'
@@ -32,6 +34,7 @@ export default function EscalaCulto() {
   const [ocItens, setOcItens] = useState([])
   const [savingConf, setSavingConf] = useState(false)
   const [selSlot, setSelSlot] = useState('') // dia selecionado no seletor de datas
+  const [presAberta, setPresAberta] = useState(false) // seção de presença do dia
   // Cultos especiais (Ceia, Vigília...)
   const [modalEsp, setModalEsp] = useState(false)
   const [espForm, setEspForm] = useState({ nome:'', data:'', hora:'', substitui:false, cancela:false })
@@ -601,6 +604,25 @@ export default function EscalaCulto() {
                 })}
               </div>
               {sel && <div>{CultoCard({data:sel.data,tipo:sel.tipo,idx:sel.idx,esp:sel.esp,cancelado:sel.cancelado,motivo:sel.motivo})}</div>}
+              {/* Presença do mesmo dia — na mesma tela da escala */}
+              {sel && !sel.cancelado && (
+                <div style={{marginTop:4,marginBottom:16}}>
+                  <div onClick={()=>setPresAberta(a=>!a)} style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer',background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:12,padding:'11px 14px',color:'var(--w)',fontWeight:700,fontSize:13.5}}>
+                    <ClipboardList size={17} style={{color:'var(--cy)'}}/>
+                    Presença deste dia
+                    <span style={{marginLeft:'auto',fontSize:11,color:'var(--cy)',transform:presAberta?'rotate(90deg)':'none',transition:'transform .15s'}}><ChevronRight size={15}/></span>
+                  </div>
+                  {presAberta && (
+                    <div style={{marginTop:12}}>
+                      <PresencaDoDia
+                        data={sel.data.toISOString().slice(0,10)}
+                        culto={cultoNomeDe(sel)}
+                        isSab={sel.tipo==='sab'}
+                        rotulo={cultoLabelDe(sel)} />
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )
         })()}
