@@ -2,11 +2,11 @@
 
 :root {
   /* TEMA CLARO — superfícies claras, limpas e com respiro */
-  --bg:  #eef1f5;   /* fundo do app */
+  --bg:  #e2e7ee;   /* fundo do app — um tom mais escuro p/ realçar os cartões */
   --s1:  #ffffff;   /* cartão / sidebar */
-  --s2:  #f4f6f9;   /* cabeçalho de cartão / painel sutil */
-  --s3:  #e7ebf1;   /* hover / nested */
-  --bd:  rgba(18,26,33,.10);  /* bordas sutis escuras sobre claro */
+  --s2:  #eef1f6;   /* cabeçalho de cartão / painel sutil */
+  --s3:  #dde3ec;   /* hover / nested */
+  --bd:  rgba(18,26,33,.12);  /* bordas sutis escuras sobre claro */
 
   /* acento único — teal (um pouco mais fundo p/ contraste no branco) */
   --cy:   #159488;
