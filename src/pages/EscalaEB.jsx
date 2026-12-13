@@ -20,6 +20,7 @@ export default function EscalaEB() {
   const [mes, setMes] = useState(now.getMonth())
   const [ano, setAno] = useState(now.getFullYear())
   const [abertas, setAbertas] = useState([])
+  const [selSab, setSelSab] = useState(null) // sábado selecionado (dias em pílula)
   const [saving, setSaving] = useState(false)
   const [modalWA, setModalWA] = useState(false)
   const [modalMapa, setModalMapa] = useState(false)
@@ -375,100 +376,116 @@ export default function EscalaEB() {
           ))}
         </div>
       )}
-      {classesPermitidas.map(cl => {
-        const profs = fnMbs(`Professor EB — ${cl}`)
-        const auxs = fnMbs(`Auxiliar EB — ${cl}`)
-        const showAux = HAS_AUX.includes(cl)
-        const open = abertas.includes(cl)
-        const semProf = !profs.length
-        const podeEditar = podeEditarTurma(cl)
+      {/* Seletor de sábados — dias em pílula */}
+      {sabs.length === 0 ? <div style={{color:'var(--g)',textAlign:'center',padding:'24px 0',fontSize:13}}>Nenhum sábado em {MESES[mes]}.</div> : (() => {
+        const hojeStr = new Date().toISOString().slice(0,10)
+        let si = selSab
+        if (si === null || si < 0 || si >= sabs.length) {
+          const prox = sabs.findIndex(d => d.toISOString().slice(0,10) >= hojeStr)
+          si = prox >= 0 ? prox : sabs.length - 1
+        }
+        const dSel = sabs[si]
+        const cafeSel = isCafeConexao(dSel)
+        const diaMes = (d) => { const s=d.toISOString().slice(0,10); const[,mm,dd]=s.split('-'); return `${dd}/${mm}` }
         return (
-          <div key={cl} style={{background:'var(--s1)',border:'1px solid var(--bd)',borderRadius:10,overflow:'hidden',marginBottom:10,opacity:podeEditar?1:.7}}>
-            <div onClick={()=>toggle(cl)} style={{background:'var(--s2)',padding:'9px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',cursor:'pointer'}}>
-              <div style={{display:'flex',alignItems:'center',gap:8}}>
-                <span style={{fontSize:13,fontWeight:700,letterSpacing:'-.01em',color:'var(--w)'}}>📖 Classe {cl}</span>
-                {semProf
-                  ? <span style={{background:'rgba(239,68,68,.1)',color:'var(--red)',fontSize:9,padding:'2px 7px',borderRadius:99,fontWeight:600}}>sem prof. cadastrado</span>
-                  : <span style={{background:'rgba(34,197,94,.1)',color:'var(--grn)',fontSize:9,padding:'2px 7px',borderRadius:99,fontWeight:600}}>{profs.length} prof.</span>
-                }
-                {!podeEditar && <span style={{background:'rgba(100,100,100,.15)',color:'var(--g)',fontSize:9,padding:'2px 7px',borderRadius:99}}>somente leitura</span>}
-              </div>
-              <span style={{color:'var(--g)',fontSize:12}}>{open?'▲':'▼'}</span>
-            </div>
-            {open && (
-              <div style={{padding:'9px 14px'}}>
-                {semProf && <div style={{color:'var(--g)',fontSize:12,padding:'8px 0',fontStyle:'italic'}}>Cadastre professores no Registro de Funções para esta classe.</div>}
-                {sabs.map((d,i) => {
-                  const k = `${cl}-${i}`
-                  const s = esc[k]||{}
-                  const cafe = isCafeConexao(d)
-                  const ccEB = !cafe && corConf(statusConf(confirmacoes, s.prof, d, {culto:'Sábado Manhã'}))
-                  return (
-                    <div key={i} style={{padding:'6px 8px',borderBottom:'1px solid var(--bd)',opacity:cafe?.5:1,background:ccEB?.bg||'',borderLeft:`3px solid ${ccEB?.bd||'transparent'}`,borderRadius:ccEB?6:0}}>
-                     <div className="linha-campos" style={{display:'flex',alignItems:'center',gap:9}}>
-                      <div style={{fontSize:9,color:cafe?'var(--yel)':'var(--g)',width:80,flexShrink:0}}>{fmtBR(d)}{cafe?' ☕':''}</div>
-                      {cafe
-                        ? <div style={{flex:1,fontSize:12,color:'var(--yel)'}}>☕ Café e Conexão — sem EB</div>
-                        : <>
-                          <select value={s.prof||''} onChange={e=>podeEditar&&setVal(cl,i,'prof',e.target.value)} disabled={!podeEditar} style={{flex:1,padding:'6px 8px',fontSize:11,background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:5,color:'var(--w)',opacity:podeEditar?1:.6,cursor:podeEditar?'auto':'not-allowed'}}>
-                            <option value="">— Professor —</option>
-                            {profs.map(n=><option key={n} value={n}>{nomeDisp(n, membros)}</option>)}
-                          </select>
-                          <ConfDot nome={s.prof} data={d} culto="Sábado Manhã" />
-                          <ContatoEB nome={s.prof} papel={`Prof. ${cl}`} d={d} aulaId={s.aula_id} />
-                          {showAux && <select value={s.aux||''} onChange={e=>podeEditar&&setVal(cl,i,'aux',e.target.value)} disabled={!podeEditar} style={{flex:1,padding:'6px 8px',fontSize:11,background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:5,color:'var(--w)',opacity:podeEditar?1:.6,cursor:podeEditar?'auto':'not-allowed'}}>
-                            <option value="">— Auxiliar —</option>
-                            {auxs.map(n=><option key={n} value={n}>{nomeDisp(n, membros)}</option>)}
-                          </select>}
-                          {showAux && <ConfDot nome={s.aux} data={d} culto="Sábado Manhã" />}
-                          {showAux && <ContatoEB nome={s.aux} papel={`Aux. ${cl}`} d={d} aulaId={s.aula_id} />}
-                          {podeEditar && <Btn variant="outline" size="xs" onClick={()=>salvarCelula(cl,i)}>Salvar</Btn>}
-                          {podeEditar && d<hoje && (() => {
-                            const st = statusConfEB(i, cl)
-                            return <Btn size="xs" variant={st==='ok'?'green':(st==='falta'||st==='sem_aula')?'danger':'wa'} onClick={()=>abrirConfEB(i,d,cl)} title="Confirmar o que aconteceu neste dia">
-                              {st==='ok'?<><Check size={13}/> Confirmado</>:st==='sem_aula'?'🚫 Sem aula':st==='falta'?'⚠ Falta':'📋 Confirmar'}
-                            </Btn>
-                          })()}
-                        </>
-                      }
-                     </div>
-                     {!cafe && (() => {
-                       // Só mostra o que ainda está por vir: esconde aula já dada e aula cuja data já passou.
-                       // Mantém sempre a que estiver escolhida nesta linha, pra não sumir da tela.
-                       const opcoes = aulasDaTurma(cl).filter(a => {
-                         if (String(a.id) === String(s.aula_id)) return true
-                         if (ondeJaFoiDada(a.id).length) return false
-                         if (a.data) { const da = new Date(a.data); da.setHours(0,0,0,0); if (da < hoje) return false }
-                         return true
-                       })
-                       if (!opcoes.length) return null
-                       const repetida = s.aula_id ? ondeJaFoiDada(s.aula_id, `${cl}-${i}`) : []
-                       return (
-                         <div style={{display:'flex',alignItems:'center',gap:7,marginTop:5,paddingLeft:89}}>
-                           <BookOpen size={12} style={{color:'var(--g)',flexShrink:0}} />
-                           <select value={s.aula_id||''} onChange={e=>podeEditar&&setVal(cl,i,'aula_id',e.target.value?Number(e.target.value):null)}
-                             disabled={!podeEditar}
-                             style={{flex:1,padding:'5px 8px',fontSize:10.5,background:'var(--bg)',border:'1px solid var(--bd)',borderRadius:5,color:s.aula_id?'var(--cy)':'var(--g)',opacity:podeEditar?1:.6,cursor:podeEditar?'auto':'not-allowed'}}>
-                             <option value="">— que aula será dada? —</option>
-                             {opcoes.map(a => {
-                               const ja = ondeJaFoiDada(a.id, `${cl}-${i}`)
-                               return <option key={a.id} value={a.id}>
-                                 {nomeLicao(a.licao_id)} · {a.ordem}. {a.titulo}{a.referencia?` (${a.referencia})`:''}{ja.length?`  — já dada: ${ja.join(', ')}`:''}
-                               </option>
-                             })}
-                           </select>
-                           {repetida.length > 0 && <span title={'Já dada em: '+repetida.join(', ')} style={{fontSize:9.5,color:'var(--yel)',flexShrink:0}}>repetida</span>}
-                         </div>
-                       )
-                     })()}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
+        <>
+          <div style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
+            {sabs.map((d,i)=>{
+              const on = i===si; const cafe = isCafeConexao(d)
+              return (
+                <button key={i} onClick={()=>setSelSab(i)} style={{
+                  background:on?'var(--cy)':(cafe?'rgba(245,158,11,.08)':'var(--s1)'),
+                  color:on?'#fff':(cafe?'var(--yel)':'var(--gl)'),
+                  border:`1px solid ${on?'var(--cy)':(cafe?'rgba(245,158,11,.35)':'var(--bd)')}`,
+                  borderRadius:14,padding:'7px 14px',fontSize:13,fontWeight:700,whiteSpace:'nowrap',cursor:'pointer',fontFamily:'inherit',flexShrink:0,textAlign:'center',lineHeight:1.3,
+                }}>
+                  <span style={{fontSize:10,opacity:.8,display:'block'}}>{diaMes(d)}</span>
+                  {cafe?'☕ Café':'Sábado'}
+                </button>
+              )
+            })}
           </div>
+
+          {cafeSel ? (
+            <div style={{background:'rgba(245,158,11,.08)',border:'1px solid var(--yel)',borderRadius:12,padding:'16px',color:'var(--yel)',fontSize:13,textAlign:'center'}}>☕ Café e Conexão em {fmtBR(dSel)} — não há Escola Bíblica neste sábado.</div>
+          ) : classesPermitidas.map(cl => {
+            const profs = fnMbs(`Professor EB — ${cl}`)
+            const auxs = fnMbs(`Auxiliar EB — ${cl}`)
+            const showAux = HAS_AUX.includes(cl)
+            const podeEditar = podeEditarTurma(cl)
+            const k = `${cl}-${si}`
+            const s = esc[k]||{}
+            const ccEB = corConf(statusConf(confirmacoes, s.prof, dSel, {culto:'Sábado Manhã'}))
+            const inSel = {width:'100%',padding:'10px 11px',fontSize:14,background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:8,color:'var(--w)',opacity:podeEditar?1:.6,cursor:podeEditar?'pointer':'not-allowed'}
+            const opcoes = aulasDaTurma(cl).filter(a => {
+              if (String(a.id) === String(s.aula_id)) return true
+              if (ondeJaFoiDada(a.id).length) return false
+              if (a.data) { const da = new Date(a.data); da.setHours(0,0,0,0); if (da < hoje) return false }
+              return true
+            })
+            const repetida = s.aula_id ? ondeJaFoiDada(s.aula_id, k) : []
+            return (
+              <div key={cl} style={{background:ccEB?.bg||'var(--s1)',border:'1px solid var(--bd)',borderLeft:`3px solid ${ccEB?.bd||'var(--cgl)'}`,borderRadius:12,padding:'12px 14px',marginBottom:10,opacity:podeEditar?1:.7}}>
+                <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:9}}>
+                  <span style={{fontSize:14,fontWeight:800,color:'var(--w)'}}>📖 {cl}</span>
+                  {!profs.length && <span style={{background:'rgba(239,68,68,.1)',color:'var(--red)',fontSize:9,padding:'2px 7px',borderRadius:99,fontWeight:600}}>sem prof. cadastrado</span>}
+                  {!podeEditar && <span style={{background:'rgba(100,100,100,.15)',color:'var(--g)',fontSize:9,padding:'2px 7px',borderRadius:99}}>somente leitura</span>}
+                  <span style={{marginLeft:'auto'}}><ConfDot nome={s.prof} data={dSel} culto="Sábado Manhã" /></span>
+                </div>
+                <div style={{display:'flex',flexDirection:'column',gap:9}}>
+                  <div>
+                    <label style={{fontSize:11,color:'var(--g)',fontWeight:600,display:'block',marginBottom:4}}>Professor</label>
+                    <div style={{display:'flex',gap:7,alignItems:'center'}}>
+                      <select value={s.prof||''} onChange={e=>podeEditar&&setVal(cl,si,'prof',e.target.value)} disabled={!podeEditar} style={inSel}>
+                        <option value="">— Professor —</option>
+                        {profs.map(n=><option key={n} value={n}>{n}</option>)}
+                      </select>
+                      <ContatoEB nome={s.prof} papel={`Prof. ${cl}`} d={dSel} aulaId={s.aula_id} />
+                    </div>
+                  </div>
+                  {showAux && (
+                    <div>
+                      <label style={{fontSize:11,color:'var(--g)',fontWeight:600,display:'block',marginBottom:4}}>Auxiliar</label>
+                      <div style={{display:'flex',gap:7,alignItems:'center'}}>
+                        <select value={s.aux||''} onChange={e=>podeEditar&&setVal(cl,si,'aux',e.target.value)} disabled={!podeEditar} style={inSel}>
+                          <option value="">— Auxiliar —</option>
+                          {auxs.map(n=><option key={n} value={n}>{n}</option>)}
+                        </select>
+                        <ContatoEB nome={s.aux} papel={`Aux. ${cl}`} d={dSel} aulaId={s.aula_id} />
+                      </div>
+                    </div>
+                  )}
+                  {opcoes.length > 0 && (
+                    <div>
+                      <label style={{fontSize:11,color:'var(--g)',fontWeight:600,display:'flex',alignItems:'center',gap:5,marginBottom:4}}><BookOpen size={12}/> Aula do dia {repetida.length>0 && <span title={'Já dada em: '+repetida.join(', ')} style={{fontSize:9.5,color:'var(--yel)'}}>· repetida</span>}</label>
+                      <select value={s.aula_id||''} onChange={e=>podeEditar&&setVal(cl,si,'aula_id',e.target.value?Number(e.target.value):null)} disabled={!podeEditar}
+                        style={{...inSel,fontSize:12.5,color:s.aula_id?'var(--cy)':'var(--g)'}}>
+                        <option value="">— que aula será dada? —</option>
+                        {opcoes.map(a => {
+                          const ja = ondeJaFoiDada(a.id, k)
+                          return <option key={a.id} value={a.id}>{nomeLicao(a.licao_id)} · {a.ordem}. {a.titulo}{a.referencia?` (${a.referencia})`:''}{ja.length?`  — já dada: ${ja.join(', ')}`:''}</option>
+                        })}
+                      </select>
+                    </div>
+                  )}
+                  {podeEditar && (
+                    <div style={{display:'flex',gap:7,marginTop:2}}>
+                      <Btn variant="outline" size="sm" onClick={()=>salvarCelula(cl,si)}>Salvar</Btn>
+                      {dSel<hoje && (() => {
+                        const st = statusConfEB(si, cl)
+                        return <Btn size="sm" variant={st==='ok'?'green':(st==='falta'||st==='sem_aula')?'danger':'wa'} onClick={()=>abrirConfEB(si,dSel,cl)} title="Confirmar o que aconteceu neste dia">
+                          {st==='ok'?<><Check size={13}/> Confirmado</>:st==='sem_aula'?'🚫 Sem aula':st==='falta'?'⚠ Falta':'📋 Confirmar / chamada'}
+                        </Btn>
+                      })()}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </>
         )
-      })}
+      })()}
 
       {/* Mapa imprimível — oculto na tela, visível ao imprimir (usa classesMapa para filtrar) */}
       <div className="print-mapa">
