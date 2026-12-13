@@ -5,7 +5,7 @@ import ConfDot, { statusConf, corConf } from '../components/ConfDot.jsx'
 import { useStore } from '../lib/store.jsx'
 import { dbUpsert, dbInsert, dbDelete, getToken } from '../lib/supabase.js'
 import { MESES, getSabDom, fmtBR, isCafeConexao, isAdmin, waLink, MSG_EB, nomeDisp } from '../lib/utils.js'
-import { Tabs, MonthNav, Btn, BtnGroup, Modal, FormGrid, FG } from '../components/UI.jsx'
+import { Tabs, MonthNav, Btn, BtnGroup, Modal, FormGrid, FG, Menu } from '../components/UI.jsx'
 import { Plus, Trash2, FileDown, Save, Sparkles, Map, Send, Check, Mail, MessageCircle, Printer, BookOpen } from 'lucide-react'
 import LicoesEB from '../components/LicoesEB.jsx'
 import ChamadaEB from './Chamada.jsx'
@@ -343,11 +343,13 @@ export default function EscalaEB() {
         <MonthNav month={mes} year={ano} onPrev={()=>chM(-1)} onNext={()=>chM(1)} />
         <SeloEnvio tipo="eb" periodo={`${ano}-${mes + 1}`} />
         <BtnGroup>
-          <Btn variant="outline" size="sm" onClick={gerarAuto}><Sparkles size={15}/> Gerar Auto</Btn>
           <Btn size="sm" onClick={salvar} disabled={saving}>{saving?'Salvando...':<><Save size={15}/> Salvar</>}</Btn>
-          <Btn variant="outline" size="sm" onClick={()=>setModalMapa(true)}><Map size={15}/> Mapa Geral</Btn>
-          <Btn variant="outline" size="sm" onClick={()=>window.print()}><FileDown size={15}/> PDF</Btn>
           {(isAdmin(user) || user?.perfil==='professor' || (user?.extraPages||[]).includes('escala-eb')) && <Btn variant="wa" size="sm" onClick={()=>setModalWA(true)}><Send size={15}/> Enviar Escala</Btn>}
+          <Menu label="Mais" items={[
+            { label:'Gerar Auto', icon:<Sparkles size={15}/>, onClick:gerarAuto },
+            { label:'Mapa Geral', icon:<Map size={15}/>, onClick:()=>setModalMapa(true) },
+            { label:'Imprimir / PDF', icon:<FileDown size={15}/>, onClick:()=>window.print() },
+          ]} />
         </BtnGroup>
       </div>
       <div style={{display:'flex',gap:14,flexWrap:'wrap',alignItems:'center',marginBottom:12,fontSize:11.5,color:'var(--g)'}}>

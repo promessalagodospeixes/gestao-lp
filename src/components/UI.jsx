@@ -1,5 +1,50 @@
 // Reusable UI components
-import { useEffect } from 'react'
+import { useEffect, useState, useRef } from 'react'
+
+// Menu suspenso ("setinha"): junta vários botões de ação num só lugar.
+// items: [{ label, icon, onClick, danger }]  — um item null/false é ignorado (separador se === 'sep')
+export function Menu({ label = 'Opções', items = [], align = 'right' }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const fora = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    document.addEventListener('mousedown', fora)
+    return () => document.removeEventListener('mousedown', fora)
+  }, [open])
+  const lista = items.filter(Boolean)
+  return (
+    <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
+      <button onClick={() => setOpen(o => !o)} style={{
+        display: 'inline-flex', alignItems: 'center', gap: 6, background: 'var(--s1)', border: '1px solid var(--bd)',
+        borderRadius: 11, color: 'var(--gl)', padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+      }}>
+        {label} <span style={{ fontSize: 10, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span>
+      </button>
+      {open && (
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 6px)', [align]: 0, zIndex: 60, minWidth: 210,
+          background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 12, boxShadow: '0 16px 40px -16px rgba(0,0,0,.4)', padding: 6,
+        }}>
+          {lista.map((it, i) => it === 'sep'
+            ? <div key={i} style={{ height: 1, background: 'var(--bd)', margin: '5px 4px' }} />
+            : (
+              <button key={i} onClick={() => { setOpen(false); it.onClick?.() }} disabled={it.disabled} style={{
+                width: '100%', display: 'flex', alignItems: 'center', gap: 9, background: 'transparent', border: 'none',
+                borderRadius: 8, color: it.danger ? 'var(--red)' : 'var(--tx)', padding: '9px 10px', fontSize: 13, fontWeight: 600,
+                cursor: it.disabled ? 'default' : 'pointer', fontFamily: 'inherit', textAlign: 'left', opacity: it.disabled ? .5 : 1,
+              }}
+                onMouseEnter={e => { if (!it.disabled) e.currentTarget.style.background = 'var(--s3)' }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}>
+                {it.icon && <span style={{ display: 'inline-flex', color: it.danger ? 'var(--red)' : 'var(--cy)' }}>{it.icon}</span>}
+                {it.label}
+              </button>
+            ))}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export function Card({ children, style }) {
   return <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:18, overflow:'hidden', marginBottom:14, boxShadow:'0 1px 2px rgba(0,0,0,.18)', ...style }}>{children}</div>

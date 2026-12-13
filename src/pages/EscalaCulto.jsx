@@ -8,7 +8,7 @@ import { ClipboardList } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { dbUpsert, dbInsert, dbDelete, getToken } from '../lib/supabase.js'
 import { MESES, getSabDom, getCultosOrdenados, cultoNomeDe, cultoLabelDe, fmtBR, isPastor, isAdmin, isCafeConexao, waLink, MSG_ESCALA, MSG_GRUPO_CULTO, nomeDisp, grupoFuncao } from '../lib/utils.js'
-import { MonthNav, Btn, BtnGroup, Modal, FG, FormGrid, Tabs } from '../components/UI.jsx'
+import { MonthNav, Btn, BtnGroup, Modal, FG, FormGrid, Tabs, Menu } from '../components/UI.jsx'
 import { Sun, Moon, Sparkles, Save, Map, FileDown, Send, Printer, Trash2, Mail, MessageCircle, Check, ChevronRight, Plus } from 'lucide-react'
 
 const FNS_SAB = [{k:'dir',l:'Direção'},{k:'voc',l:'Vocal Solo'},{k:'mor',l:'Mordomia'},{k:'por',l:'Portaria'},{k:'ord',l:'Ordenado do Dia'}]
@@ -554,13 +554,16 @@ export default function EscalaCulto() {
         <MonthNav month={mes} year={ano} onPrev={()=>chM(-1)} onNext={()=>chM(1)} />
         <SeloEnvio tipo="culto" periodo={`${ano}-${mes + 1}`} />
         <BtnGroup>
-          {isAdmin(user) && <Btn variant="outline" size="sm" onClick={gerarAuto}><Sparkles size={15}/> Gerar Auto</Btn>}
           {isAdmin(user) && <Btn size="sm" onClick={salvar} disabled={saving}>{saving?'Salvando...':<><Save size={15}/> Salvar</>}</Btn>}
-          <Btn variant="outline" size="sm" onClick={()=>setModalMapa(true)}><Map size={15}/> Mapa Geral</Btn>
-          <Btn variant="outline" size="sm" onClick={()=>window.print()}><FileDown size={15}/> PDF</Btn>
-          <Btn variant="outline" size="sm" onClick={()=>{setCopiadoCulto(false);setModalGrupoCulto(true)}}><MessageCircle size={14}/> Msg Grupo</Btn>
-          {isAdmin(user) && <Btn variant="outline" size="sm" onClick={()=>setModalEsp(true)}>⭐ Culto Especial</Btn>}
           {isAdmin(user) && <Btn variant="wa" size="sm" onClick={()=>setModalWA(true)}><Send size={15}/> Enviar Escala</Btn>}
+          <Menu label="Mais" items={[
+            isAdmin(user) && { label:'Gerar Auto', icon:<Sparkles size={15}/>, onClick:gerarAuto },
+            { label:'Mapa Geral', icon:<Map size={15}/>, onClick:()=>setModalMapa(true) },
+            { label:'Imprimir / PDF', icon:<FileDown size={15}/>, onClick:()=>window.print() },
+            { label:'Mensagem p/ Grupo', icon:<MessageCircle size={14}/>, onClick:()=>{setCopiadoCulto(false);setModalGrupoCulto(true)} },
+            isAdmin(user) && 'sep',
+            isAdmin(user) && { label:'Culto Especial', icon:<span>⭐</span>, onClick:()=>setModalEsp(true) },
+          ]} />
         </BtnGroup>
       </div>
 

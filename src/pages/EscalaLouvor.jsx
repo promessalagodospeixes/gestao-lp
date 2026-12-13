@@ -8,7 +8,7 @@ import { useStore } from '../lib/store.jsx'
 import { dbUpsert, dbInsert, dbDelete, dbUpdate, getToken } from '../lib/supabase.js'
 import { podeExcluirOuSolicitar } from '../lib/solicitacoes.js'
 import { getSabDom, getCultosOrdenados, cultoNomeDe, cultoLabelDe, fmtBR, isCafeConexao, normalizar, waLink, MSG_LV, MSG_GRUPO_LV, MESES, primeiroUltimo, nomeDisp, isAdmin, grupoFuncao } from '../lib/utils.js'
-import { MonthNav, Btn, BtnGroup, Modal, FormGrid, FG, Tag } from '../components/UI.jsx'
+import { MonthNav, Btn, BtnGroup, Modal, FormGrid, FG, Tag, Menu } from '../components/UI.jsx'
 import { Plus, Trash2, FileDown, Sparkles, Map, Check, ChevronRight, Minus, Mail, MessageCircle, Printer, Music4, Sun, Moon, Guitar, Users, ClipboardList, Pencil, Lock, Unlock } from 'lucide-react'
 
 // As seções agora são DINÂMICAS, montadas a partir do Registro de Funções:
@@ -1170,21 +1170,26 @@ export default function EscalaLouvor() {
         <MonthNav month={mes} year={ano} onPrev={()=>chM(-1)} onNext={()=>chM(1)} />
         <SeloEnvio tipo="louvor" periodo={`${ano}-${mes + 1}`} />
         <BtnGroup>
-          {podeVocal && <Btn variant="outline" size="sm" onClick={()=>gerarAuto(isAdmin(user)?'vocal':null)}><Sparkles size={15}/> {isAdmin(user)?'Gerar Vocal':'Gerar Auto'}</Btn>}
-          {isAdmin(user) && <Btn variant="outline" size="sm" onClick={()=>gerarAuto('instrumental')}><Guitar size={15}/> Gerar Instrumental</Btn>}
-          {(podeVocal||podeInstrumental) && <Btn variant="outline" size="sm" onClick={gerarMusicasMes}><Music4 size={15}/> Gerar Músicas</Btn>}
-          <Btn size="sm" onClick={salvar} disabled={saving}>{saving?'Salvando...':'Salvar Mes'}</Btn>
-          {(podeVocal||podeInstrumental) && (() => {
+          <Btn size="sm" onClick={salvar} disabled={saving}>{saving?'Salvando...':'Salvar Mês'}</Btn>
+          <Btn variant="wa" size="sm" onClick={()=>setModalWA(true)}><MessageCircle size={14}/> Enviar Escala</Btn>
+          {(() => {
             const cultosMes = getCultosOrdenados(mes,ano,cultosEspeciais)
             const mesTodoFechado = cultosMes.length>0 && cultosMes.every(c=>esc[`${c.tipo}-${c.idx}`]?.fechado)
-            return mesTodoFechado
-              ? <Btn variant="danger" size="sm" onClick={()=>fecharOuReabrirMes(false)} disabled={fechandoMes}><Unlock size={15}/> {fechandoMes?'...':'Reabrir Mês'}</Btn>
-              : <Btn variant="outline" size="sm" onClick={()=>fecharOuReabrirMes(true)} disabled={fechandoMes}><Lock size={15}/> {fechandoMes?'...':'Fechar Mês'}</Btn>
+            return (
+              <Menu label="Mais" items={[
+                podeVocal && { label: isAdmin(user)?'Gerar Vocal':'Gerar Auto', icon:<Sparkles size={15}/>, onClick:()=>gerarAuto(isAdmin(user)?'vocal':null) },
+                isAdmin(user) && { label:'Gerar Instrumental', icon:<Guitar size={15}/>, onClick:()=>gerarAuto('instrumental') },
+                (podeVocal||podeInstrumental) && { label:'Gerar Músicas', icon:<Music4 size={15}/>, onClick:gerarMusicasMes },
+                (podeVocal||podeInstrumental) && 'sep',
+                (podeVocal||podeInstrumental) && (mesTodoFechado
+                  ? { label: fechandoMes?'...':'Reabrir Mês', icon:<Unlock size={15}/>, onClick:()=>fecharOuReabrirMes(false), disabled:fechandoMes }
+                  : { label: fechandoMes?'...':'Fechar Mês', icon:<Lock size={15}/>, onClick:()=>fecharOuReabrirMes(true), disabled:fechandoMes }),
+                { label:'Mapa Geral', icon:<Map size={15}/>, onClick:()=>setModalMapa(true) },
+                { label:'Mensagem p/ Grupo', icon:<Users size={15}/>, onClick:()=>{setCopiado(false);setModalGrupo(true)} },
+                { label:'Relatórios', icon:<FileDown size={15}/>, onClick:()=>setModalRel(true) },
+              ]} />
+            )
           })()}
-          <Btn variant="outline" size="sm" onClick={()=>setModalMapa(true)}><Map size={15}/> Mapa Geral</Btn>
-          <Btn variant="outline" size="sm" onClick={()=>{setCopiado(false);setModalGrupo(true)}}><Users size={15}/> Msg Grupo</Btn>
-          <Btn variant="outline" size="sm" onClick={()=>setModalRel(true)}><FileDown size={15}/> Relatórios</Btn>
-          <Btn variant="outline" size="sm" onClick={()=>setModalWA(true)}><MessageCircle size={14}/> Enviar Escala</Btn>
         </BtnGroup>
       </div>
       {/* Legenda das bolinhas de confirmação (do botão no e-mail semanal) */}
