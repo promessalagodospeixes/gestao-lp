@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { CalendarCheck2, Music4, Disc3, Mic2, ClipboardCheck } from 'lucide-react'
+import { CalendarCheck2, Mic2, ClipboardCheck } from 'lucide-react'
 import EscalaCulto from './EscalaCulto.jsx'
-import EscalaLouvor from './EscalaLouvor.jsx'
-import Musicas from './Musicas.jsx'
 import Pregacao from './Pregacao.jsx'
 import { CultoChamada } from './Chamada.jsx'
 
@@ -19,9 +17,7 @@ export default function CultosHub() {
   const porId = useMemo(() => Object.fromEntries(ativos.map(m => [String(m.id), m])), [ativos])
 
   const TABS = [
-    { id: 'escala', label: 'Escala', icon: CalendarCheck2 },
-    { id: 'louvor', label: 'Louvor', icon: Music4 },
-    { id: 'musicas', label: 'Músicas', icon: Disc3 },
+    { id: 'escala', label: 'Registro de Culto', icon: CalendarCheck2 },
     { id: 'pregacao', label: 'Pregação', icon: Mic2 },
     { id: 'presenca', label: 'Presença', icon: ClipboardCheck },
   ]
@@ -44,8 +40,6 @@ export default function CultosHub() {
       </div>
 
       {aba === 'escala' && <EscalaCulto />}
-      {aba === 'louvor' && <EscalaLouvor />}
-      {aba === 'musicas' && <Musicas />}
       {aba === 'pregacao' && <Pregacao />}
       {aba === 'presenca' && <div style={{ maxWidth: 680, margin: '0 auto' }}><CultoChamada porId={porId} ativos={ativos} /></div>}
     </div>

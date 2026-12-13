@@ -17,6 +17,7 @@ import Avisos from '../pages/Avisos.jsx'
 import Membros from '../pages/Membros.jsx'
 import Chamada from '../pages/Chamada.jsx'
 import CultosHub from '../pages/CultosHub.jsx'
+import LouvorHub from '../pages/LouvorHub.jsx'
 import Frequencia from '../pages/Frequencia.jsx'
 import Lideranca from '../pages/Lideranca.jsx'
 import Financeiro from '../pages/Financeiro.jsx'
@@ -32,6 +33,7 @@ import MuralOracao from '../pages/MuralOracao.jsx'
 const TITLES = {
   dashboard: 'Dashboard',
   cultos: 'Cultos',
+  louvor: 'Equipe de Louvor',
   'escala-culto': 'Escala de Culto',
   'escala-eb': 'Escola Bíblica',
   'escala-louvor': 'Equipe de Louvor',
@@ -58,6 +60,7 @@ const TITLES = {
 const PAGES = {
   dashboard: Dashboard,
   cultos: CultosHub,
+  louvor: LouvorHub,
   'escala-culto': EscalaCulto,
   'escala-eb': EscalaEB,
   'escala-louvor': EscalaLouvor,

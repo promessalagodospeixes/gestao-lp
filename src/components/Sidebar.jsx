@@ -11,6 +11,7 @@ import {
 const ICONS = {
   dashboard: LayoutDashboard,
   cultos: CalendarCheck2,
+  louvor: Music4,
   'escala-culto': CalendarCheck2,
   'escala-eb': BookOpen,
   'escala-louvor': Music4,
@@ -40,6 +41,7 @@ const SOLIC_BASE = { id: 'solicitacoes', label: 'Solicitações' }
 const ALL_ITEMS = [
   { id:'dashboard', label:'Dashboard' },
   { id:'cultos', label:'Cultos' },
+  { id:'louvor', label:'Equipe de Louvor' },
   { id:'escala-culto', label:'Escala de Culto' },
   { id:'escala-eb', label:'Escola Bíblica' },
   { id:'escala-louvor', label:'Equipe de Louvor' },
@@ -86,14 +88,13 @@ const NAV = {
     { sec: 'Cultos', items: [
       { id: 'cultos', label: 'Cultos' },
     ]},
+    { sec: 'Equipe de Louvor', items: [
+      { id: 'louvor', label: 'Louvor e Músicas' },
+    ]},
     { sec: 'Escola Bíblica', items: [
       { id: 'escala-eb', label: 'Escola Bíblica' },
       { id: 'chamada', label: 'Chamada' },
-    ]},
-    { sec: 'Membros', items: [
-      { id: 'membros', label: 'Membros' },
-      { id: 'frequencia', label: 'Frequência' },
-      { id: 'lideranca', label: 'Liderança' },
+      { id: 'devocional', label: 'Devocional' },
     ]},
     { sec: 'Financeiro', items: [
       { id: 'financeiro', label: 'Financeiro' },
@@ -104,6 +105,9 @@ const NAV = {
     ]},
     { sec: 'Secretaria', items: [
       { id: 'atas', label: 'Secretaria' },
+      { id: 'membros', label: 'Membros' },
+      { id: 'frequencia', label: 'Frequência' },
+      { id: 'lideranca', label: 'Liderança' },
       SOLIC_BASE,
       { id: 'usuarios', label: 'Usuários' },
       { id: 'funcoes', label: 'Registro de Funções' },
@@ -112,7 +116,6 @@ const NAV = {
     { sec: 'Avançado', items: [
       { id: 'auditoria', label: 'Auditoria' },
       { id: 'site', label: 'Site Público' },
-      { id: 'devocional', label: 'Devocional' },
     ]},
   ],
   secretario: [

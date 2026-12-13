@@ -125,11 +125,14 @@ export function Modal({ id, title, onClose, children, footer, wide }) {
   useEffect(() => {
     const el = document.querySelector('.gestao-content')
     const saved = el?.scrollTop ?? 0
-    return () => { if (el) requestAnimationFrame(() => { el.scrollTop = saved }) }
+    // trava o fundo enquanto o modal está aberto (senão o toque "vaza" e rola a tela de trás)
+    const prevOv = el?.style.overflow
+    if (el) el.style.overflow = 'hidden'
+    return () => { if (el) { el.style.overflow = prevOv || ''; requestAnimationFrame(() => { el.scrollTop = saved }) } }
   }, [])
   return (
     <div style={styles.ov} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div style={{ ...styles.mo, ...(wide ? { width:580 } : {}) }}>
+      <div style={{ ...styles.mo, ...(wide ? { width:580 } : {}) }} onClick={(e) => e.stopPropagation()}>
         <div style={styles.hdr}>
           <div style={styles.htitle}>{title}</div>
           <button style={styles.close} onClick={onClose}>✕</button>
@@ -142,7 +145,7 @@ export function Modal({ id, title, onClose, children, footer, wide }) {
 }
 const styles = {
   ov: { position:'fixed', inset:0, background:'rgba(0,0,0,.7)', backdropFilter:'blur(2px)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:500 },
-  mo: { background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:16, padding:24, width:520, maxWidth:'96vw', maxHeight:'92vh', overflowY:'auto', boxShadow:'0 30px 70px -30px rgba(0,0,0,.7)' },
+  mo: { background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:16, padding:24, width:520, maxWidth:'96vw', maxHeight:'92vh', overflowY:'auto', overscrollBehavior:'contain', WebkitOverflowScrolling:'touch', boxShadow:'0 30px 70px -30px rgba(0,0,0,.7)' },
   hdr: { display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:18 },
   htitle: { fontFamily:'var(--font-display)', fontWeight:800, fontSize:18, letterSpacing:'-.01em', color:'var(--w)' },
   close: { background:'none', border:'none', color:'var(--g)', fontSize:17, cursor:'pointer', padding:3 },
