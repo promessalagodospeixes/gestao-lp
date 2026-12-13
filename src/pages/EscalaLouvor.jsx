@@ -185,6 +185,7 @@ export default function EscalaLouvor() {
   const [filtroWA, setFiltroWA] = useState('mes')
   const [filtroSecaoLv, setFiltroSecaoLv] = useState({ vocal: true, instrumental: true })
   const [cultosAbertos, setCultosAbertos] = useState({}) // cultos fechados por padrão
+  const [selSlotLv, setSelSlotLv] = useState('') // dia selecionado no seletor de datas
   // Seções dinâmicas a partir do Registro de Funções
   // A SEÇÃO respeita a categoria escolhida no Registro de Funções.
   // O "Fundo de Pregação" tem regra própria onde quer que esteja:
@@ -805,7 +806,8 @@ export default function EscalaLouvor() {
     const sl=(setlists||[]).find(s=>s.data===slData&&s.culto===cultoNome)
     // Se há setlist salvo, a quantidade de louvores acompanha as músicas escolhidas
     const nLouvores = Math.max(getNLouvores(slot, tipo), (sl?.musicas||[]).length)
-    const aberto = !!cultosAbertos[slot]
+    // No modo "um dia por vez" (seletor de datas), o card do dia vem aberto por padrão.
+    const aberto = cultosAbertos[slot] !== false
     const fechado = !!esc[slot]?.fechado
     // Resumo de quantas pessoas estão escaladas (mostrado quando fechado)
     const nVoc = [1,2,3,4,5,6].filter(n=>esc[`${slot}-v${n}`]).length
@@ -877,7 +879,7 @@ export default function EscalaLouvor() {
 
     return(
       <div style={{background:'var(--s1)',border:`1px solid ${cafe?'rgba(245,158,11,.4)':'var(--bd)'}`,borderRadius:10,overflow:'hidden',marginBottom:12}}>
-        <div onClick={()=>setCultosAbertos(p=>({...p,[slot]:!p[slot]}))} style={{background:cafe?'rgba(245,158,11,.08)':'var(--s2)',padding:'9px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',cursor:'pointer'}}>
+        <div onClick={()=>setCultosAbertos(p=>({...p,[slot]: p[slot]===false ? true : false}))} style={{background:cafe?'rgba(245,158,11,.08)':'var(--s2)',padding:'9px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',cursor:'pointer'}}>
           <div style={{fontSize:12,fontWeight:700,letterSpacing:'-.01em',color:cafe?'var(--yel)':'var(--w)',flex:1,display:'flex',alignItems:'center',gap:8}}>
             <span style={{color:'var(--cy)',display:'inline-flex',transform:aberto?'rotate(90deg)':'none',transition:'transform .15s'}}><ChevronRight size={15}/></span>
             <span style={{display:'inline-flex',alignItems:'center',gap:5,color:esp?'var(--yel)':undefined}}>{esp?<>⭐ {cultoLabelDe({tipo, esp})}</>:tipo==='sab'?<><Sun size={14}/> Sábado</>:<><Moon size={14}/> Domingo</>} — {fmtBR(data)}{cafe?' — ☕ Café e Conexão':''}</span>
@@ -1199,9 +1201,36 @@ export default function EscalaLouvor() {
         <span style={{display:'inline-flex',alignItems:'center',gap:5}}><span style={{width:9,height:9,borderRadius:99,background:'var(--red)',border:'2px solid var(--red)'}}/> não vai poder</span>
         <span style={{display:'inline-flex',alignItems:'center',gap:5}}><span style={{width:9,height:9,borderRadius:99,background:'var(--yel)',border:'2px solid var(--yel)'}}/> ainda não respondeu</span>
       </div>
-      {/* Chamado como função (não como <Componente/>) para o React não desmontar
-          e remontar os cards a cada alteração — isso fazia a página pular pro topo */}
-      {getCultosOrdenados(mes,ano,cultosEspeciais).map(c=><div key={`${c.tipo}-${c.idx}`}>{CultoCard({data:c.data,tipo:c.tipo,idx:c.idx,esp:c.esp})}</div>)}
+      {/* Seletor de datas — dias em pílula; abre só o dia escolhido */}
+      {(() => {
+        const cultosLv = getCultosOrdenados(mes,ano,cultosEspeciais)
+        if (!cultosLv.length) return <div style={{color:'var(--g)',textAlign:'center',padding:'24px 0',fontSize:13}}>Nenhum culto em {MESES[mes]}.</div>
+        const slotId = (c) => `${c.tipo}-${c.idx}`
+        const hojeStr = new Date().toISOString().slice(0,10)
+        const sel = cultosLv.find(c => slotId(c) === selSlotLv)
+          || cultosLv.find(c => c.data.toISOString().slice(0,10) >= hojeStr) || cultosLv[cultosLv.length-1]
+        const diaMes = (dt) => { const s=dt.toISOString().slice(0,10); const[,mm,dd]=s.split('-'); return `${dd}/${mm}` }
+        return (
+          <>
+            <div style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
+              {cultosLv.map(c=>{
+                const on = sel && slotId(sel)===slotId(c)
+                return (
+                  <button key={slotId(c)} onClick={()=>setSelSlotLv(slotId(c))} style={{
+                    background:on?'var(--cy)':'var(--s1)', color:on?'#fff':(c.esp?'var(--cy)':'var(--gl)'),
+                    border:`1px solid ${on?'var(--cy)':(c.esp?'var(--cgl)':'var(--bd)')}`,
+                    borderRadius:14,padding:'7px 13px',fontSize:12.5,fontWeight:700,whiteSpace:'nowrap',cursor:'pointer',fontFamily:'inherit',flexShrink:0,textAlign:'center',lineHeight:1.3,
+                  }}>
+                    <span style={{fontSize:10,opacity:.8,display:'block'}}>{diaMes(c.data)}</span>
+                    {c.esp?`⭐ ${c.esp.nome}`:(c.tipo==='sab'?'Sáb manhã':'Dom noite')}
+                  </button>
+                )
+              })}
+            </div>
+            {sel && <div>{CultoCard({data:sel.data,tipo:sel.tipo,idx:sel.idx,esp:sel.esp})}</div>}
+          </>
+        )
+      })()}
 
       {mesSLs.length>0&&<div style={{marginTop:16}}>
         <div style={{fontSize:16,fontWeight:800,letterSpacing:'-.01em',color:'var(--w)',marginBottom:10}}>Setlists</div>
