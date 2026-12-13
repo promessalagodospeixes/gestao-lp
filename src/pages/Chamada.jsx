@@ -502,19 +502,41 @@ export function PresencaDoDia({ data, culto, isSab, rotulo, ativos }) {
 }
 
 // ---------------- Matrícula ----------------
+// Idade (em anos, com casas) a partir da data de nascimento YYYY-MM-DD
+function idadeAnos(nascimento) {
+  const s = String(nascimento || '').slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null
+  const nasc = new Date(s + 'T00:00:00')
+  if (isNaN(nasc)) return null
+  return (Date.now() - nasc.getTime()) / (365.25 * 24 * 3600 * 1000)
+}
+// Classe sugerida pela idade (regra da igreja)
+function classePorIdade(nascimento) {
+  const a = idadeAnos(nascimento)
+  if (a === null) return null
+  if (a < 1.5) return null            // bebê — ainda sem classe
+  if (a <= 6) return 'Crianças'       // 1,5–6
+  if (a <= 11) return 'Juniores'      // 7–11
+  if (a <= 15) return 'Adolescentes'  // 12–15
+  if (a <= 29) return 'Jovens'        // 16–29
+  return 'Nave'                       // 30+ adultos
+}
+
 function Matricula({ classe }) {
   const { state, dispatch } = useStore()
   const { membros, matriculas } = state
   const [busca, setBusca] = useState('')
+  const [soForaDaIdade, setSoForaDaIdade] = useState(false)
   const ativos = useMemo(() => (membros || []).filter(m => m.ativo !== false).sort((a, b) => String(a.nome).localeCompare(String(b.nome))), [membros])
   const matDe = (id) => (matriculas || []).find(mt => mt.ativo !== false && mesmoId(mt.membro_id, id))
 
   const conta = (c) => (matriculas || []).filter(mt => mt.ativo !== false && mt.classe === c).length
 
-  const setClasseDe = async (m, novaClasse) => {
+  // grava a classe no banco (tabela matriculas) — a classe atual da pessoa
+  const gravarClasse = async (m, novaClasse) => {
     const atual = matDe(m.id)
     if (atual && atual.classe === novaClasse) return
-    if (!novaClasse) { // remover da classe
+    if (!novaClasse) {
       if (atual) { await dbUpdate('matriculas', atual.id, { ativo: false }); dispatch({ type: 'SET', key: 'matriculas', value: matriculas.map(x => x.id === atual.id ? { ...x, ativo: false } : x) }) }
       return
     }
@@ -525,16 +547,50 @@ function Matricula({ classe }) {
       const novo = await dbInsert('matriculas', { membro_id: m.id, classe: novaClasse })
       dispatch({ type: 'SET', key: 'matriculas', value: [...(matriculas || []), novo || { id: Date.now(), membro_id: m.id, classe: novaClasse, ativo: true }] })
     }
+  }
+
+  // Mudança manual: se a classe escolhida não bate com a idade, avisa e confirma.
+  const setClasseDe = async (m, novaClasse) => {
+    const sugerida = classePorIdade(m.nascimento)
+    if (novaClasse && sugerida && novaClasse !== sugerida) {
+      const a = idadeAnos(m.nascimento)
+      const idadeTxt = a !== null ? `${Math.floor(a)} anos` : 'idade desconhecida'
+      const ok = window.confirm(`Pela idade (${idadeTxt}), ${primeiroNome(m.nome)} deveria ficar na classe "${sugerida}".\n\nQuer mesmo matricular em "${novaClasse}"?`)
+      if (!ok) return
+    }
+    await gravarClasse(m, novaClasse)
     dispatch({ type: 'TOAST', value: `✅ ${primeiroNome(m.nome)} → ${novaClasse || 'sem classe'}` })
   }
 
-  const lista = ativos.filter(m => !busca || String(m.nome).toLowerCase().includes(busca.toLowerCase()))
+  // Botão: matricular todo mundo pela idade (só mexe em quem está vazio ou fora da idade)
+  const [aplicando, setAplicando] = useState(false)
+  const matricularPorIdade = async () => {
+    const alvo = ativos.filter(m => { const sug = classePorIdade(m.nascimento); return sug && matDe(m.id)?.classe !== sug })
+    if (!alvo.length) { dispatch({ type: 'TOAST', value: 'Tudo certo — ninguém para ajustar pela idade.' }); return }
+    if (!window.confirm(`Matricular ${alvo.length} pessoa(s) na classe da idade delas? Isso ajusta quem está sem classe ou na classe errada.`)) return
+    setAplicando(true)
+    for (const m of alvo) await gravarClasse(m, classePorIdade(m.nascimento))
+    setAplicando(false)
+    dispatch({ type: 'TOAST', value: `✅ ${alvo.length} matriculado(s) pela idade.` })
+  }
+
+  const lista = ativos.filter(m => {
+    if (busca && !String(m.nome).toLowerCase().includes(busca.toLowerCase())) return false
+    if (soForaDaIdade) { const sug = classePorIdade(m.nascimento); const at = matDe(m.id)?.classe || ''; return sug && at !== sug }
+    return true
+  })
 
   return (
     <>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
         {CLASSES.map(c => <Tag key={c} color={c === classe ? 'cyan' : 'gray'}>{c}: {conta(c)}</Tag>)}
       </div>
+
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+        <Btn onClick={matricularPorIdade} disabled={aplicando}>{aplicando ? 'Ajustando…' : '🎂 Matricular todos pela idade'}</Btn>
+        <Btn variant={soForaDaIdade ? 'cyan' : 'outline'} onClick={() => setSoForaDaIdade(v => !v)}>{soForaDaIdade ? '✓ Só fora da idade' : 'Ver só fora da idade'}</Btn>
+      </div>
+
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 12, padding: '9px 12px', marginBottom: 12 }}>
         <Search size={16} style={{ color: 'var(--g)' }} />
         <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar pessoa…"
@@ -543,10 +599,21 @@ function Matricula({ classe }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {lista.map(m => {
           const at = matDe(m.id)
+          const a = idadeAnos(m.nascimento)
+          const sug = classePorIdade(m.nascimento)
+          const fora = sug && at?.classe && at.classe !== sug
+          const semIdade = a === null
           return (
-            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 14, padding: '9px 12px' }}>
+            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--s1)', border: `1px solid ${fora ? 'rgba(176,125,38,.4)' : 'var(--bd)'}`, borderRadius: 14, padding: '9px 12px' }}>
               <div style={avatar(corDe(m.nome))}>{iniciais(m.nome)}</div>
-              <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: 'var(--w)', lineHeight: 1.25 }}>{m.nome}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--w)', lineHeight: 1.25 }}>{m.nome}</div>
+                <div style={{ fontSize: 11, color: 'var(--g)', marginTop: 1 }}>
+                  {semIdade ? 'sem nascimento no cadastro' : `${Math.floor(a)} anos`}
+                  {sug && <> · sugerida: <b style={{ color: fora ? 'var(--yel)' : 'var(--cy)' }}>{sug}</b></>}
+                  {fora && <span style={{ color: 'var(--yel)', fontWeight: 700 }}> ⚠ fora da idade</span>}
+                </div>
+              </div>
               <select value={at?.classe || ''} onChange={e => setClasseDe(m, e.target.value)}
                 style={{ background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: at ? 'var(--cy)' : 'var(--g)', padding: '7px 9px', fontSize: 12.5, fontWeight: 600 }}>
                 <option value="">— classe —</option>
