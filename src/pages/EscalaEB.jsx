@@ -412,7 +412,9 @@ export default function EscalaEB() {
 
           {cafeSel ? (
             <div style={{background:'rgba(245,158,11,.08)',border:'1px solid var(--yel)',borderRadius:12,padding:'16px',color:'var(--yel)',fontSize:13,textAlign:'center'}}>☕ Café e Conexão em {fmtBR(dSel)} — não há Escola Bíblica neste sábado.</div>
-          ) : classesPermitidas.map(cl => {
+          ) : (
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(250px,1fr))',gap:10,alignItems:'start'}}>
+          {classesPermitidas.map(cl => {
             const profs = fnMbs(`Professor EB — ${cl}`)
             const auxs = fnMbs(`Auxiliar EB — ${cl}`)
             const showAux = HAS_AUX.includes(cl)
@@ -429,7 +431,7 @@ export default function EscalaEB() {
             })
             const repetida = s.aula_id ? ondeJaFoiDada(s.aula_id, k) : []
             return (
-              <div key={cl} style={{background:ccEB?.bg||'var(--s1)',border:'1px solid var(--bd)',borderLeft:`3px solid ${ccEB?.bd||'var(--cgl)'}`,borderRadius:10,padding:'9px 11px',marginBottom:7,opacity:podeEditar?1:.7}}>
+              <div key={cl} style={{background:ccEB?.bg||'var(--s1)',border:'1px solid var(--bd)',borderLeft:`3px solid ${ccEB?.bd||'var(--cgl)'}`,borderRadius:10,padding:'9px 11px',opacity:podeEditar?1:.7}}>
                 <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:7}}>
                   <span style={{fontSize:13.5,fontWeight:800,color:'var(--w)'}}>📖 {cl}</span>
                   {!profs.length && <span style={{background:'rgba(239,68,68,.1)',color:'var(--red)',fontSize:9,padding:'2px 7px',borderRadius:99,fontWeight:600}}>sem prof. cadastrado</span>}
@@ -479,6 +481,8 @@ export default function EscalaEB() {
               </div>
             )
           })}
+          </div>
+          )}
         </>
         )
       })()}
