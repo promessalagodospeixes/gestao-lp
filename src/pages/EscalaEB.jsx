@@ -6,7 +6,7 @@ import { useStore } from '../lib/store.jsx'
 import { dbUpsert, dbInsert, dbDelete, getToken } from '../lib/supabase.js'
 import { MESES, getSabDom, fmtBR, isCafeConexao, isAdmin, waLink, MSG_EB, nomeDisp } from '../lib/utils.js'
 import { Tabs, MonthNav, Btn, BtnGroup, Modal, FormGrid, FG, Menu } from '../components/UI.jsx'
-import { Plus, Trash2, FileDown, Save, Sparkles, Map, Send, Check, Mail, MessageCircle, Printer, BookOpen } from 'lucide-react'
+import { Plus, Trash2, FileDown, Save, Sparkles, Map, Send, Check, Mail, MessageCircle, Printer } from 'lucide-react'
 import LicoesEB from '../components/LicoesEB.jsx'
 import ChamadaEB from './Chamada.jsx'
 import SeletorPessoa from '../components/SeletorPessoa.jsx'
@@ -420,7 +420,7 @@ export default function EscalaEB() {
             const k = `${cl}-${si}`
             const s = esc[k]||{}
             const ccEB = corConf(statusConf(confirmacoes, s.prof, dSel, {culto:'Sábado Manhã'}))
-            const inSel = {width:'100%',padding:'10px 11px',fontSize:14,background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:8,color:'var(--w)',opacity:podeEditar?1:.6,cursor:podeEditar?'pointer':'not-allowed'}
+            const inSel = {width:'100%',padding:'7px 9px',fontSize:13,background:'var(--s2)',border:'1px solid var(--bd)',borderRadius:8,color:'var(--w)',opacity:podeEditar?1:.6,cursor:podeEditar?'pointer':'not-allowed'}
             const opcoes = aulasDaTurma(cl).filter(a => {
               if (String(a.id) === String(s.aula_id)) return true
               if (ondeJaFoiDada(a.id).length) return false
@@ -429,51 +429,43 @@ export default function EscalaEB() {
             })
             const repetida = s.aula_id ? ondeJaFoiDada(s.aula_id, k) : []
             return (
-              <div key={cl} style={{background:ccEB?.bg||'var(--s1)',border:'1px solid var(--bd)',borderLeft:`3px solid ${ccEB?.bd||'var(--cgl)'}`,borderRadius:12,padding:'12px 14px',marginBottom:10,opacity:podeEditar?1:.7}}>
-                <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:9}}>
-                  <span style={{fontSize:14,fontWeight:800,color:'var(--w)'}}>📖 {cl}</span>
+              <div key={cl} style={{background:ccEB?.bg||'var(--s1)',border:'1px solid var(--bd)',borderLeft:`3px solid ${ccEB?.bd||'var(--cgl)'}`,borderRadius:10,padding:'9px 11px',marginBottom:7,opacity:podeEditar?1:.7}}>
+                <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:7}}>
+                  <span style={{fontSize:13.5,fontWeight:800,color:'var(--w)'}}>📖 {cl}</span>
                   {!profs.length && <span style={{background:'rgba(239,68,68,.1)',color:'var(--red)',fontSize:9,padding:'2px 7px',borderRadius:99,fontWeight:600}}>sem prof. cadastrado</span>}
                   {!podeEditar && <span style={{background:'rgba(100,100,100,.15)',color:'var(--g)',fontSize:9,padding:'2px 7px',borderRadius:99}}>somente leitura</span>}
                   <span style={{marginLeft:'auto'}}><ConfDot nome={s.prof} data={dSel} culto="Sábado Manhã" /></span>
                 </div>
-                <div style={{display:'flex',flexDirection:'column',gap:9}}>
-                  <div>
-                    <label style={{fontSize:11,color:'var(--g)',fontWeight:600,display:'block',marginBottom:4}}>Professor</label>
-                    <div style={{display:'flex',gap:7,alignItems:'center'}}>
-                      <select value={s.prof||''} onChange={e=>podeEditar&&setVal(cl,si,'prof',e.target.value)} disabled={!podeEditar} style={inSel}>
-                        <option value="">— Professor —</option>
-                        {profs.map(n=><option key={n} value={n}>{n}</option>)}
-                      </select>
-                      <ContatoEB nome={s.prof} papel={`Prof. ${cl}`} d={dSel} aulaId={s.aula_id} />
-                    </div>
+                <div style={{display:'flex',flexDirection:'column',gap:6}}>
+                  <div style={{display:'flex',gap:6,alignItems:'center'}}>
+                    <select value={s.prof||''} onChange={e=>podeEditar&&setVal(cl,si,'prof',e.target.value)} disabled={!podeEditar} style={inSel}>
+                      <option value="">— Professor —</option>
+                      {profs.map(n=><option key={n} value={n}>{n}</option>)}
+                    </select>
+                    <ContatoEB nome={s.prof} papel={`Prof. ${cl}`} d={dSel} aulaId={s.aula_id} />
                   </div>
                   {showAux && (
-                    <div>
-                      <label style={{fontSize:11,color:'var(--g)',fontWeight:600,display:'block',marginBottom:4}}>Auxiliar</label>
-                      <div style={{display:'flex',gap:7,alignItems:'center'}}>
-                        <select value={s.aux||''} onChange={e=>podeEditar&&setVal(cl,si,'aux',e.target.value)} disabled={!podeEditar} style={inSel}>
-                          <option value="">— Auxiliar —</option>
-                          {auxs.map(n=><option key={n} value={n}>{n}</option>)}
-                        </select>
-                        <ContatoEB nome={s.aux} papel={`Aux. ${cl}`} d={dSel} aulaId={s.aula_id} />
-                      </div>
+                    <div style={{display:'flex',gap:6,alignItems:'center'}}>
+                      <select value={s.aux||''} onChange={e=>podeEditar&&setVal(cl,si,'aux',e.target.value)} disabled={!podeEditar} style={inSel}>
+                        <option value="">— Auxiliar —</option>
+                        {auxs.map(n=><option key={n} value={n}>{n}</option>)}
+                      </select>
+                      <ContatoEB nome={s.aux} papel={`Aux. ${cl}`} d={dSel} aulaId={s.aula_id} />
                     </div>
                   )}
                   {opcoes.length > 0 && (
-                    <div>
-                      <label style={{fontSize:11,color:'var(--g)',fontWeight:600,display:'flex',alignItems:'center',gap:5,marginBottom:4}}><BookOpen size={12}/> Aula do dia {repetida.length>0 && <span title={'Já dada em: '+repetida.join(', ')} style={{fontSize:9.5,color:'var(--yel)'}}>· repetida</span>}</label>
-                      <select value={s.aula_id||''} onChange={e=>podeEditar&&setVal(cl,si,'aula_id',e.target.value?Number(e.target.value):null)} disabled={!podeEditar}
-                        style={{...inSel,fontSize:12.5,color:s.aula_id?'var(--cy)':'var(--g)'}}>
-                        <option value="">— que aula será dada? —</option>
-                        {opcoes.map(a => {
-                          const ja = ondeJaFoiDada(a.id, k)
-                          return <option key={a.id} value={a.id}>{nomeLicao(a.licao_id)} · {a.ordem}. {a.titulo}{a.referencia?` (${a.referencia})`:''}{ja.length?`  — já dada: ${ja.join(', ')}`:''}</option>
-                        })}
-                      </select>
-                    </div>
+                    <select value={s.aula_id||''} onChange={e=>podeEditar&&setVal(cl,si,'aula_id',e.target.value?Number(e.target.value):null)} disabled={!podeEditar}
+                      title={repetida.length>0 ? 'Já dada em: '+repetida.join(', ') : ''}
+                      style={{...inSel,fontSize:12,color:s.aula_id?'var(--cy)':'var(--g)'}}>
+                      <option value="">📖 — que aula será dada? —</option>
+                      {opcoes.map(a => {
+                        const ja = ondeJaFoiDada(a.id, k)
+                        return <option key={a.id} value={a.id}>{nomeLicao(a.licao_id)} · {a.ordem}. {a.titulo}{a.referencia?` (${a.referencia})`:''}{ja.length?`  — já dada: ${ja.join(', ')}`:''}</option>
+                      })}
+                    </select>
                   )}
                   {podeEditar && (
-                    <div style={{display:'flex',gap:7,marginTop:2}}>
+                    <div style={{display:'flex',gap:7,marginTop:1}}>
                       <Btn variant="outline" size="sm" onClick={()=>salvarCelula(cl,si)}>Salvar</Btn>
                       {dSel<hoje && (() => {
                         const st = statusConfEB(si, cl)
