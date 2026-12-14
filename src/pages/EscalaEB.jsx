@@ -11,7 +11,7 @@ import LicoesEB from '../components/LicoesEB.jsx'
 import ChamadaEB from './Chamada.jsx'
 import SeletorPessoa from '../components/SeletorPessoa.jsx'
 
-const CLASSES = ['Nave','Jovens','Adolescentes','Juniores','Crianças','Batismal']
+const CLASSES = ['Nave','Crianças','Adolescentes','Juniores','Jovens','Batismal']
 const HAS_AUX = ['Nave','Crianças']
 
 export default function EscalaEB() {

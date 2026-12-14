@@ -5,7 +5,7 @@ import { Card, CardHeader, CardBody, Btn, Tag, Modal, FG, Empty } from '../compo
 import { isAdmin, getCultosOrdenados, cultoNomeDe, cultoLabelDe, MESES } from '../lib/utils.js'
 import { CalendarDays, UserPlus, Check, Search, GraduationCap, ClipboardCheck, Church, ChevronLeft, ChevronRight } from 'lucide-react'
 
-const CLASSES = ['Nave', 'Jovens', 'Adolescentes', 'Juniores', 'Crianças']
+const CLASSES = ['Nave', 'Crianças', 'Adolescentes', 'Juniores', 'Jovens']
 
 // cor estável a partir do nome (avatar)
 const CORES = ['#2bb8b0', '#4b8ad6', '#c98a2b', '#8a6bd6', '#39a06b', '#d06a6a']
@@ -574,10 +574,11 @@ function Matricula({ classe }) {
     dispatch({ type: 'TOAST', value: `✅ ${alvo.length} matriculado(s) pela idade.` })
   }
 
+  // Busca acha qualquer pessoa (pra matricular). Sem busca: mostra só os da turma selecionada.
   const lista = ativos.filter(m => {
-    if (busca && !String(m.nome).toLowerCase().includes(busca.toLowerCase())) return false
+    if (busca) return String(m.nome).toLowerCase().includes(busca.toLowerCase())
     if (soForaDaIdade) { const sug = classePorIdade(m.nascimento); const at = matDe(m.id)?.classe || ''; return sug && at !== sug }
-    return true
+    return matDe(m.id)?.classe === classe
   })
 
   return (
@@ -596,6 +597,14 @@ function Matricula({ classe }) {
         <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar pessoa…"
           style={{ background: 'transparent', border: 'none', color: 'var(--w)', fontSize: 13.5, flex: 1 }} />
       </div>
+      {!busca && !soForaDaIdade && (
+        <div style={{ fontSize: 11.5, color: 'var(--g)', margin: '0 2px 10px' }}>
+          Matriculados em <b style={{ color: 'var(--cy)' }}>{classe}</b>: {lista.length}. Para incluir alguém novo, busque pelo nome acima.
+        </div>
+      )}
+      {lista.length === 0 ? (
+        <Empty icon="🎓" text={busca ? 'Ninguém encontrado com esse nome.' : `Ninguém matriculado em ${classe} ainda. Busque o nome acima para incluir.`} />
+      ) : (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {lista.map(m => {
           const at = matDe(m.id)
@@ -615,7 +624,7 @@ function Matricula({ classe }) {
                 </div>
               </div>
               <select value={at?.classe || ''} onChange={e => setClasseDe(m, e.target.value)}
-                style={{ background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: at ? 'var(--cy)' : 'var(--g)', padding: '7px 9px', fontSize: 12.5, fontWeight: 600 }}>
+                style={{ flexShrink: 0, width: 124, background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: at ? 'var(--cy)' : 'var(--g)', padding: '7px 9px', fontSize: 12.5, fontWeight: 600 }}>
                 <option value="">— classe —</option>
                 {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -623,6 +632,7 @@ function Matricula({ classe }) {
           )
         })}
       </div>
+      )}
     </>
   )
 }

@@ -75,7 +75,7 @@ export default function RegistroFuncoes() {
   const [lemEditId, setLemEditId] = useState(null)
   const [lemBusca, setLemBusca] = useState('')
   const emptyGest = { louvor:['','','','','',''], eb:['','','','','',''], secretario:'', tesoureiro:'', gestor_eb:'', permissoes:{} }
-  const CLASSES_EB = ['Nave','Jovens','Adolescentes','Juniores','Crianças','Batismal']
+  const CLASSES_EB = ['Nave','Crianças','Adolescentes','Juniores','Jovens','Batismal']
   const [gestForm, setGestForm] = useState(() => emptyGest)
 
   // Sync when gestores loads — mescla vocal[] + instrumental[] em louvor unificado
