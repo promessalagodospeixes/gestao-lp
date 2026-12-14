@@ -471,9 +471,9 @@ export default function EscalaEB() {
                       <Btn variant="outline" size="sm" onClick={()=>salvarCelula(cl,si)}>Salvar</Btn>
                       {dSel<hoje && (() => {
                         const st = statusConfEB(si, cl)
-                        return <Btn size="sm" variant={st==='ok'?'green':(st==='falta'||st==='sem_aula')?'danger':'wa'} onClick={()=>abrirConfEB(si,dSel,cl)} title="Confirmar o que aconteceu neste dia">
-                          {st==='ok'?<><Check size={13}/> Confirmado</>:st==='sem_aula'?'🚫 Sem aula':st==='falta'?'⚠ Falta':'📋 Confirmar / chamada'}
-                        </Btn>
+                        const cor = st==='ok'?'var(--grn)':(st==='falta'||st==='sem_aula')?'var(--red)':'var(--g)'
+                        const txt = st==='ok'?'✓ Confirmado':st==='sem_aula'?'🚫 Sem aula':st==='falta'?'⚠ Falta':'• a confirmar na Chamada'
+                        return <span title="A confirmação é feita na aba Chamada" style={{display:'inline-flex',alignItems:'center',fontSize:11,fontWeight:700,color:cor,border:`1px solid ${cor}`,borderRadius:8,padding:'5px 10px',opacity:.9}}>{txt}</span>
                       })()}
                     </div>
                   )}

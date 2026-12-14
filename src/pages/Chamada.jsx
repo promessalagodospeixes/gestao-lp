@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { dbInsert, dbUpdate, dbUpsert, getToken } from '../lib/supabase.js'
+import { dbInsert, dbUpdate, dbUpsert, dbDelete, getToken } from '../lib/supabase.js'
 import { Card, CardHeader, CardBody, Btn, Tag, Modal, FG, Empty } from '../components/UI.jsx'
-import { isAdmin, getCultosOrdenados, cultoNomeDe, cultoLabelDe, MESES } from '../lib/utils.js'
+import { isAdmin, getCultosOrdenados, cultoNomeDe, cultoLabelDe, getSabDom, MESES } from '../lib/utils.js'
 import { CalendarDays, UserPlus, Check, Search, GraduationCap, ClipboardCheck, Church, ChevronLeft, ChevronRight } from 'lucide-react'
 
 const CLASSES = ['Nave', 'Crianças', 'Adolescentes', 'Juniores', 'Jovens']
+const HAS_AUX = ['Nave', 'Crianças']
+// 'YYYY-MM-DD' local de um objeto Date
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 // cor estável a partir do nome (avatar)
 const CORES = ['#2bb8b0', '#4b8ad6', '#c98a2b', '#8a6bd6', '#39a06b', '#d06a6a']
@@ -26,7 +29,7 @@ const mesmoId = (a, b) => String(a) === String(b)
 
 export default function Chamada({ soEB = false }) {
   const { state, dispatch } = useStore()
-  const { user, membros, matriculas, presencaEB, ebLicoes, ebAulas } = state
+  const { user, membros, matriculas, presencaEB, ebLicoes, ebAulas, escalasEB, ocorrencias } = state
   const admin = isAdmin(user)
 
   const [modo, setModo] = useState('eb')  // eb | culto | matricula
@@ -68,6 +71,25 @@ export default function Chamada({ soEB = false }) {
   )
   const [aulaDada, setAulaDada] = useState(true)
 
+  // Escalados (professor/auxiliar) deste sábado+classe — confirmação feita AQUI (não na escala)
+  const [ay, am] = data.split('-').map(Number)   // ano, mês (1–12)
+  const mes0 = am - 1
+  const sabIdx = useMemo(() => getSabDom(mes0, ay).sabs.findIndex(d => ymd(d) === data), [mes0, ay, data])
+  const escDia = (escalasEB?.[`eb-${ay}-${mes0}`]?.[`${classe}-${sabIdx}`]) || {}
+  const escalados = useMemo(() => {
+    const b = []
+    if (escDia.prof) b.push({ papel: 'Professor', nome: escDia.prof })
+    if (HAS_AUX.includes(classe) && escDia.aux) b.push({ papel: 'Auxiliar', nome: escDia.aux })
+    return b
+  }, [escDia.prof, escDia.aux, classe])
+  const temEscala = escalados.length > 0
+  const [confItens, setConfItens] = useState([])
+  const setConf = (i, patch) => setConfItens(arr => arr.map((x, idx) => idx === i ? { ...x, ...patch } : x))
+  // "Teve aula?" derivado: alguém deu, ou alguém faltou mas teve substituto
+  const aulaDadaCalc = temEscala
+    ? (confItens.some(it => it.situacao === 'foi') || confItens.some(it => it.situacao === 'faltou' && String(it.substituto || '').trim()))
+    : aulaDada
+
   // lista da chamada = matriculados + visitantes já lançados nesse dia
   const lista = useMemo(() => {
     const ids = new Set(matDaClasse.map(mt => String(mt.membro_id)))
@@ -95,6 +117,12 @@ export default function Chamada({ soEB = false }) {
     })
     setMarca(init)
     setAulaDada(aulaHoje ? aulaHoje.confirmada !== false : true)
+    // inicializa a confirmação do professor a partir da escala + ocorrências já salvas
+    const ocDia = (ocorrencias || []).filter(o => o.ano === ay && o.mes === am && o.slot === String(sabIdx) && o.tipo === 'eb' && o.funcao === classe)
+    setConfItens(escalados.map(b => {
+      const r = ocDia.find(x => x.nome_original === b.nome)
+      return { ...b, situacao: r ? (r.situacao || 'faltou') : 'foi', substituto: r?.substituto || '', motivo: r?.motivo || '' }
+    }))
     setDiaCarregado(chaveDia)
   }
 
@@ -118,10 +146,28 @@ export default function Chamada({ soEB = false }) {
           visitante: !!e.visitante, aula_id: aulaHoje?.id || null, registrado_por: user?.nome || null,
         }, 'data,classe,membro_id')
       }
-      // confirmação da lição pelo professor: trava a aula (ou libera se não foi dada)
+      // confirmação da lição: trava a aula (ou libera se não foi dada)
       if (aulaHoje) {
-        await dbUpdate('eb_aulas', aulaHoje.id, { confirmada: aulaDada, confirmada_em: aulaDada ? new Date().toISOString() : null })
-        dispatch({ type: 'SET', key: 'ebAulas', value: (ebAulas || []).map(a => a.id === aulaHoje.id ? { ...a, confirmada: aulaDada } : a) })
+        await dbUpdate('eb_aulas', aulaHoje.id, { confirmada: aulaDadaCalc, confirmada_em: aulaDadaCalc ? new Date().toISOString() : null })
+        dispatch({ type: 'SET', key: 'ebAulas', value: (ebAulas || []).map(a => a.id === aulaHoje.id ? { ...a, confirmada: aulaDadaCalc } : a) })
+      }
+      // confirmação do professor/auxiliar (unificada com a escala) → grava em ocorrencias
+      if (temEscala && sabIdx >= 0) {
+        const existentes = (ocorrencias || []).filter(o => o.ano === ay && o.mes === am && o.slot === String(sabIdx) && o.tipo === 'eb' && o.funcao === classe)
+        await Promise.all(existentes.map(o => dbDelete('ocorrencias', o.id, null, { semAudit: !(o.nome_original || o.substituto || o.motivo) })))
+        const problemas = confItens.filter(it => it.situacao !== 'foi')
+        const novosOc = []
+        if (!problemas.length) {
+          const row = { ano: ay, mes: am, slot: String(sabIdx), tipo: 'eb', funcao: classe, nome_original: null, substituto: null, motivo: null, situacao: null, aula_dada: true }
+          const novo = await dbInsert('ocorrencias', row, null, { semAudit: true }); novosOc.push(novo || { id: Date.now(), ...row })
+        } else {
+          for (const it of problemas) {
+            const row = { ano: ay, mes: am, slot: String(sabIdx), tipo: 'eb', funcao: classe, nome_original: it.nome || null, substituto: it.substituto || null, motivo: it.motivo || null, situacao: it.situacao, aula_dada: aulaDadaCalc }
+            const novo = await dbInsert('ocorrencias', row); novosOc.push(novo || { id: Date.now() + Math.random(), ...row })
+          }
+        }
+        const restoOc = (ocorrencias || []).filter(o => !(o.ano === ay && o.mes === am && o.slot === String(sabIdx) && o.tipo === 'eb' && o.funcao === classe))
+        dispatch({ type: 'SET', key: 'ocorrencias', value: [...restoOc, ...novosOc] })
       }
       // atualiza o estado em memória (remove os antigos desse dia+classe e põe os novos)
       const novos = lista.map(m => {
@@ -194,20 +240,50 @@ export default function Chamada({ soEB = false }) {
             </CardBody>
           </Card>
 
-          {aulaHoje && (
+          {(aulaHoje || temEscala) && (
             <Card style={{ borderRadius: 18, marginTop: 10 }}>
               <CardBody style={{ padding: 14 }}>
-                <div style={{ fontSize: 10, color: 'var(--g)', textTransform: 'uppercase', letterSpacing: '.5px', fontWeight: 700 }}>Aula de hoje{licaoHoje ? ` · ${licaoHoje.nome}` : ''}</div>
-                <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', marginTop: 4 }}>{aulaHoje.titulo}</div>
-                {aulaHoje.referencia && <div style={{ fontSize: 12, color: 'var(--gl)', marginTop: 1 }}>{aulaHoje.referencia}</div>}
-                {aulaHoje.prof && <div style={{ fontSize: 12, color: 'var(--g)', marginTop: 2 }}>Professor: {aulaHoje.prof}</div>}
-                <label style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 12, cursor: 'pointer', fontSize: 13.5, color: 'var(--w)', fontWeight: 600 }}>
-                  <input type="checkbox" checked={aulaDada} onChange={e => setAulaDada(e.target.checked)} style={{ width: 18, height: 18, accentColor: 'var(--cy)' }} />
-                  Esta aula foi dada hoje
-                </label>
-                <div style={{ fontSize: 11, color: aulaDada ? 'var(--grn)' : 'var(--g)', marginTop: 6 }}>
-                  {aulaDada ? '✓ Ao salvar, a lição fica registrada como dada.' : 'Desmarcado: a aula não trava — pode ser remarcada para outro dia.'}
-                </div>
+                {aulaHoje && (
+                  <div style={{ marginBottom: temEscala ? 14 : 0 }}>
+                    <div style={{ fontSize: 10, color: 'var(--g)', textTransform: 'uppercase', letterSpacing: '.5px', fontWeight: 700 }}>Aula de hoje{licaoHoje ? ` · ${licaoHoje.nome}` : ''}</div>
+                    <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--w)', marginTop: 4 }}>{aulaHoje.titulo}</div>
+                    {aulaHoje.referencia && <div style={{ fontSize: 12, color: 'var(--gl)', marginTop: 1 }}>{aulaHoje.referencia}</div>}
+                  </div>
+                )}
+
+                {temEscala ? (
+                  <>
+                    <div style={{ fontSize: 11, color: 'var(--g)', textTransform: 'uppercase', letterSpacing: '.5px', fontWeight: 700, marginBottom: 8 }}>Quem deu a aula</div>
+                    {confItens.map((it, i) => (
+                      <div key={it.nome} style={{ marginBottom: 10 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 13.5, color: 'var(--w)', fontWeight: 600, flex: 1, minWidth: 120 }}>{it.papel}: {it.nome}</span>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button onClick={() => setConf(i, { situacao: 'foi' })} style={segBtn(it.situacao === 'foi', 'var(--grn)')}>Deu aula</button>
+                            <button onClick={() => setConf(i, { situacao: 'faltou' })} style={segBtn(it.situacao === 'faltou', 'var(--red)')}>Faltou</button>
+                          </div>
+                        </div>
+                        {it.situacao === 'faltou' && (
+                          <input value={it.substituto} onChange={e => setConf(i, { substituto: e.target.value })} placeholder="quem substituiu? (opcional)"
+                            style={{ marginTop: 6, width: '100%', background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, color: 'var(--w)', padding: '7px 10px', fontSize: 12.5 }} />
+                        )}
+                      </div>
+                    ))}
+                    <div style={{ fontSize: 11.5, color: aulaDadaCalc ? 'var(--grn)' : 'var(--yel)', marginTop: 2, fontWeight: 600 }}>
+                      {aulaDadaCalc ? '✓ Teve aula — ao salvar fica confirmada.' : '🚫 Ninguém deu a aula — a lição volta para a fila.'}
+                    </div>
+                  </>
+                ) : aulaHoje && (
+                  <>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 12, cursor: 'pointer', fontSize: 13.5, color: 'var(--w)', fontWeight: 600 }}>
+                      <input type="checkbox" checked={aulaDada} onChange={e => setAulaDada(e.target.checked)} style={{ width: 18, height: 18, accentColor: 'var(--cy)' }} />
+                      Esta aula foi dada hoje
+                    </label>
+                    <div style={{ fontSize: 11, color: aulaDada ? 'var(--grn)' : 'var(--g)', marginTop: 6 }}>
+                      {aulaDada ? '✓ Ao salvar, a lição fica registrada como dada.' : 'Desmarcado: a aula não trava — pode ser remarcada para outro dia.'}
+                    </div>
+                  </>
+                )}
               </CardBody>
             </Card>
           )}
@@ -639,6 +715,11 @@ function Matricula({ classe }) {
 
 // ---------------- estilos ----------------
 const lbl = { fontSize: 11, color: 'var(--g)', fontWeight: 600 }
+const segBtn = (on, cor) => ({
+  background: on ? cor : 'var(--s2)', color: on ? '#fff' : 'var(--gl)',
+  border: `1px solid ${on ? cor : 'var(--bd)'}`, borderRadius: 9, padding: '6px 12px',
+  fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+})
 const pill = (on) => ({
   background: on ? 'var(--cy)' : 'var(--s1)', color: on ? '#04201d' : 'var(--gl)',
   border: `1px solid ${on ? 'var(--cy)' : 'var(--bd)'}`, borderRadius: 999, padding: '8px 15px',
