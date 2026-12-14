@@ -169,15 +169,21 @@ export function FG({ children, full, style }) {
 export function Modal({ id, title, onClose, children, footer, wide }) {
   useEffect(() => {
     // Trava o fundo enquanto QUALQUER modal está aberto (senão o toque "vaza" e rola a tela de trás).
-    // Usa um contador global pra que vários modais em sequência não deixem o scroll preso.
+    // Registro por instância (Set): não "dessincroniza" como um contador, então o scroll
+    // nunca fica preso. Ao fechar o último modal, destrava SEMPRE o .gestao-content que existe
+    // agora (reconsulta o DOM), curando qualquer trava que tenha sobrado.
+    if (!Modal._open) Modal._open = new Set()
+    const token = {}
     const el = document.querySelector('.gestao-content')
-    if (!el) return
-    const saved = el.scrollTop
-    Modal._open = (Modal._open || 0) + 1
-    el.style.overflow = 'hidden'
+    if (Modal._open.size === 0 && el) { Modal._savedTop = el.scrollTop; el.style.overflow = 'hidden' }
+    Modal._open.add(token)
     return () => {
-      Modal._open = Math.max(0, (Modal._open || 1) - 1)
-      if (Modal._open === 0) { el.style.overflow = ''; requestAnimationFrame(() => { el.scrollTop = saved }) }
+      Modal._open.delete(token)
+      if (Modal._open.size === 0) {
+        const top = Modal._savedTop || 0
+        document.querySelectorAll('.gestao-content').forEach(n => { n.style.overflow = '' })
+        requestAnimationFrame(() => { const c = document.querySelector('.gestao-content'); if (c) c.scrollTop = top })
+      }
     }
   }, [])
   return (

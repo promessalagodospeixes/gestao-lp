@@ -310,7 +310,7 @@ export default function RegistroFuncoes() {
                     <div onClick={()=>setAberta(aberta===fn.id?null:fn.id)} style={{background:'var(--s2)',padding:'10px 14px',display:'flex',alignItems:'center',justifyContent:'space-between',cursor:'pointer'}}>
                       <div style={{display:'flex',alignItems:'center',gap:8}}>
                         <span style={{fontWeight:700,fontSize:13,letterSpacing:'-.01em',color:'var(--w)'}}>{fn.nome}</span>
-                        <span style={{background:'#2a2a2a',color:'var(--gl)',fontSize:9,padding:'2px 7px',borderRadius:99,fontWeight:600}}>{(fn.membros||[]).length} pessoas</span>
+                        <span style={{background:'var(--cdim)',color:'var(--cy)',border:'1px solid var(--cgl)',fontSize:9,padding:'2px 7px',borderRadius:99,fontWeight:700}}>{(fn.membros||[]).length} pessoas</span>
                       </div>
                       <div style={{display:'flex',gap:5}} onClick={e=>e.stopPropagation()}>
                         <Btn variant="outline" size="xs" onClick={()=>abrirFn(fn)}><Pencil size={14}/></Btn>
