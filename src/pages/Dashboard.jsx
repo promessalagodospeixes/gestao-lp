@@ -190,6 +190,21 @@ export default function Dashboard() {
   const partDom = minhaParticipacao(eDom, lvDom, 'dom')
   const temFDS = partSab.length > 0 || partDom.length > 0
 
+  // Pregação + Escola Bíblica do próximo FDS — para o membro TAMBÉM ver e confirmar
+  const souPregSab = pregSab?.pregador === nome
+  const souPregDom = pregDom?.pregador === nome
+  const ebSabCh = escalasEB?.[`eb-${sab.getFullYear()}-${sab.getMonth()}`] || {}
+  const minhaEBSab = []
+  Object.entries(ebSabCh).forEach(([k, v]) => {
+    const partes = k.split('-'); const idx = parseInt(partes.pop()); const classe = partes.join('-')
+    if (idx !== si) return
+    if (v?.prof === nome) minhaEBSab.push({ label: `📖 Professor (${classe})` })
+    if (v?.aux === nome) minhaEBSab.push({ label: `📖 Auxiliar (${classe})` })
+  })
+  const itensSab = [...partSab, ...(souPregSab ? [{ label: '📢 Pregação' }] : []), ...minhaEBSab]
+  const itensDom = [...partDom, ...(souPregDom ? [{ label: '📢 Pregação' }] : [])]
+  const temFDSMembro = itensSab.length > 0 || itensDom.length > 0
+
   // ── Confirmação de presença DENTRO do sistema ──
   // Mesma coisa do botão do e-mail, mas aqui no painel: para quem não abre o
   // e-mail. Grava só pela própria pessoa (o backend usa o nome da sessão).
@@ -685,13 +700,13 @@ export default function Dashboard() {
 
           {/* Minha participação no próximo FDS */}
           <div style={{ fontWeight:800, fontSize:17, color:'var(--w)', letterSpacing:'-.01em', marginBottom:10 }}>Próximo fim de semana</div>
-          {!temFDS
+          {!temFDSMembro
             ? <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:10, padding:'14px 16px', color:'var(--g)', fontSize:13, marginBottom:18 }}>
                 Você não está escalado(a) neste final de semana.
               </div>
             : (
               <div style={{ display:'flex', flexDirection:'column', gap:10, marginBottom:18 }}>
-                {[{data:sab, tipo:'sab', part:partSab}, {data:dom, tipo:'dom', part:partDom}].map(({data, tipo, part}) => {
+                {[{data:sab, tipo:'sab', part:itensSab}, {data:dom, tipo:'dom', part:itensDom}].map(({data, tipo, part}) => {
                   if (!part.length) return null
                   return (
                     <div key={tipo} style={{ background:'var(--s1)', border:'1px solid var(--cy)', borderRadius:10, overflow:'hidden' }}>
