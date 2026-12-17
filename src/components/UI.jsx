@@ -232,12 +232,12 @@ export function StatCard({ label, value, sub, color }) {
 
 export function Tabs({ tabs, active, onChange }) {
   return (
-    <div style={{ display:'flex', borderBottom:'1px solid var(--bd)', marginBottom:16, gap:2 }}>
+    <div style={{ display:'flex', borderBottom:'1px solid var(--bd)', marginBottom:16, gap:2, overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
       {tabs.map(t => (
         <div
           key={t.id}
           onClick={() => onChange(t.id)}
-          style={{ padding:'9px 15px', fontSize:12.5, fontWeight:600, cursor:'pointer', borderBottom:`2px solid ${active===t.id?'var(--cy)':'transparent'}`, color:active===t.id?'var(--cy)':'var(--g)', transition:'all .15s' }}
+          style={{ padding:'9px 15px', fontSize:12.5, fontWeight:600, cursor:'pointer', borderBottom:`2px solid ${active===t.id?'var(--cy)':'transparent'}`, color:active===t.id?'var(--cy)':'var(--g)', transition:'color .15s', flexShrink:0, whiteSpace:'nowrap' }}
         >
           {t.label}
         </div>

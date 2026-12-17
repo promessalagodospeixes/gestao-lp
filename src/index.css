@@ -102,10 +102,10 @@ label { font-size: 11px; color: var(--g); letter-spacing: .3px; text-transform: 
 /* responsivo — grades de 2 colunas viram 1 coluna no celular */
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid-2   { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* tabelas largas rolam lateralmente em vez de estourar a tela (qualquer largura) */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
 @media (max-width: 640px) {
   .form-grid, .grid-2 { grid-template-columns: 1fr !important; }
-  /* tabelas largas rolam lateralmente em vez de estourar a tela */
-  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
 
 /* ── Celular ──
