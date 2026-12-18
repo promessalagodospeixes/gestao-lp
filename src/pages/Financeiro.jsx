@@ -1516,7 +1516,7 @@ function MesAnoSelect({ valor, onChange, anos }) {
   )
 }
 
-function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTotal, vConcessao, grupos, totalInvest, totRegiao, saidaTotal, vCombust, resultado }) {
+function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTotal, vConcessao, grupos, totalInvest, gruposRegiao, totRegiao, saidaTotal, vCombust, resultado }) {
   const media = jN ? entradaTotal / jN : 0
   const positivo = resultado >= 0
 
@@ -1546,7 +1546,7 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
       {/* Quatro números-cabeça: Entrou · Concessão · Saiu · Enviado à Região */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 10, marginBottom: 12 }}>
         {cabeca('Entrou', entradaTotal, 'var(--grn)', `média ${fmt(media)}/mês`)}
-        {cabeca('Concessão', vConcessao, 'var(--cy)', 'devolvida pela região')}
+        {cabeca('Concessão', vConcessao, 'var(--cy)', '5% sobre o dízimo')}
         {cabeca('Saiu', saidaTotal, 'var(--red)', 'despesas gerais')}
         {cabeca('Enviado à Região', resultado, positivo ? 'var(--w)' : 'var(--red)', 'entrou − concessão − saiu', positivo ? 'var(--cgl)' : 'var(--red)')}
       </div>
@@ -1562,7 +1562,7 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
           {vOutras > 0.004 && linha('• Outras ofertas', vOutras, { recuo: true })}
           {linha('Total que entrou', entradaTotal, { forte: true, cor: 'var(--grn)' })}
           <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--bd)' }}>
-            {linha('Concessão (devolvida pela região)', vConcessao, { cor: 'var(--cy)' })}
+            {linha('Concessão · 5% sobre o dízimo', vConcessao, { cor: 'var(--cy)' })}
           </div>
         </div>
         <div style={card}>
@@ -1570,8 +1570,14 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
           {grupos.length === 0 && totRegiao === 0
             ? <div style={{ fontSize: 12, color: 'var(--g)', padding: '6px 0' }}>Nenhuma despesa no período.</div>
             : <>
-              {grupos.map(g => linha(`Caixa local · ${g.finalidade}`, g.total, {}))}
-              {totRegiao > 0 && linha('Pago pela Região', totRegiao, {})}
+              {/* Caixa local: total em cima, detalhado embaixo */}
+              {linha('Caixa local', totalInvest, { forte: true })}
+              {grupos.map(g => linha(`• ${g.finalidade}`, g.total, { recuo: true }))}
+              {/* Região: total em cima, detalhado embaixo */}
+              <div style={{ marginTop: 6 }}>
+                {linha('Região', totRegiao, { forte: true })}
+                {gruposRegiao.map(g => linha(`• ${g.finalidade}`, g.total, { recuo: true }))}
+              </div>
               {linha('Total que saiu', saidaTotal, { forte: true, cor: 'var(--red)' })}
             </>}
           {vCombust > 0.004 && (
@@ -1687,6 +1693,12 @@ function VisaoGlobal({ ano }) {
   const despJanela = despesas.filter(d => naJanela(d.mes_ref))
   const despRegiao = despJanela.filter(d => d.pago_por === 'regiao')
   const totRegiao = despRegiao.reduce((a, d) => a + (Number(d.valor) || 0), 0)
+  const agrupaPorFinalidade = (lista) => {
+    const g = new Map()
+    for (const d of lista) { const k = String(d.finalidade || '').trim() || 'Sem finalidade'; g.set(k, (g.get(k) || 0) + (Number(d.valor) || 0)) }
+    return [...g.entries()].map(([finalidade, total]) => ({ finalidade, total })).sort((a, b) => b.total - a.total)
+  }
+  const gruposRegiao = agrupaPorFinalidade(despRegiao)
   const saidaTotal = totalInvest + totRegiao
   const reCombust = /combust|gasolin|etanol|alco|álco|diesel|posto|uber|transporte|passagem|ônibus|onibus/i
   const vCombust = despJanela.filter(d => reCombust.test(d.descricao || '') || reCombust.test(d.finalidade || '')).reduce((a, d) => a + (Number(d.valor) || 0), 0)
@@ -1726,7 +1738,7 @@ function VisaoGlobal({ ano }) {
         jRot={jRot} jN={jN}
         vDizimo={vDizimo} vSab={vSab} vDom={vDom} vOutras={vOutras} vOferta={vOferta} entradaTotal={entradaTotal}
         vConcessao={vConcessao}
-        grupos={grupos} totalInvest={totalInvest} totRegiao={totRegiao} saidaTotal={saidaTotal}
+        grupos={grupos} totalInvest={totalInvest} gruposRegiao={gruposRegiao} totRegiao={totRegiao} saidaTotal={saidaTotal}
         vCombust={vCombust} resultado={resultado}
       />
 
