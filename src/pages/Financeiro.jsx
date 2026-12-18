@@ -1495,6 +1495,27 @@ const listaMeses = (d1, d2) => {
 const MESES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const rotuloMesCurto = (ym) => { const [a, m] = ym.split('-'); return `${MESES_CURTO[Number(m) - 1]}/${a.slice(2)}` }
 
+// Seletor de mês + ano (sem digitar data): compõe o valor 'YYYY-MM'.
+function MesAnoSelect({ valor, onChange, anos }) {
+  const [a, m] = (valor || '').split('-')
+  const anoFallback = anos[0] || String(new Date().getFullYear())
+  const setAno = (na) => onChange(na ? `${na}-${m || '01'}` : '')
+  const setMes = (nm) => onChange(nm ? `${a || anoFallback}-${nm}` : '')
+  const sel = { padding: '6px 8px', borderRadius: 8, border: '1px solid var(--bd)', background: 'var(--s1)', color: 'var(--w)', fontSize: 12.5, fontFamily: 'inherit' }
+  return (
+    <span style={{ display: 'inline-flex', gap: 5 }}>
+      <select value={m || ''} onChange={e => setMes(e.target.value)} style={sel}>
+        <option value="">mês</option>
+        {MESES.map((nome, i) => <option key={i} value={String(i + 1).padStart(2, '0')}>{nome}</option>)}
+      </select>
+      <select value={a || ''} onChange={e => setAno(e.target.value)} style={sel}>
+        <option value="">ano</option>
+        {anos.map(an => <option key={an} value={an}>{an}</option>)}
+      </select>
+    </span>
+  )
+}
+
 function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTotal, grupos, totalInvest, totRegiao, saidaTotal, vCombust, resultado }) {
   const media = jN ? entradaTotal / jN : 0
   const positivo = resultado >= 0
@@ -1688,9 +1709,9 @@ function VisaoGlobal({ ano }) {
           </select>
         )}
         {janela === 'periodo' && (
-          <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 12.5, color: 'var(--g)' }}>
-            de <input type="month" value={de} onChange={e => setDe(e.target.value)} />
-            até <input type="month" value={ate} onChange={e => setAte(e.target.value)} />
+          <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5, color: 'var(--g)' }}>
+            de <MesAnoSelect valor={de} onChange={setDe} anos={anos} />
+            até <MesAnoSelect valor={ate} onChange={setAte} anos={anos} />
           </span>
         )}
       </div>
