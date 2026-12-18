@@ -1559,6 +1559,7 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
           {linha('• Oferta de domingo', vDom, { recuo: true })}
           {vOutras > 0.004 && linha('• Outras ofertas', vOutras, { recuo: true })}
           {linha('Total que entrou', entradaTotal, { forte: true, cor: 'var(--grn)' })}
+          {linha('Caixa concessão · 5% do dízimo', vConcessao5, { cor: 'var(--cy)' })}
         </div>
         <div style={card}>
           {titulo('Saídas (gastos reais)')}
@@ -1568,38 +1569,13 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
               {/* Caixa local: total em cima, detalhado embaixo */}
               {linha('Caixa local', totalInvest, { forte: true })}
               {grupos.map(g => linha(`• ${g.finalidade}`, g.total, { recuo: true }))}
-              {/* Região: total em cima, detalhado embaixo */}
+              {/* Região: total em cima, detalhado item a item pela conta */}
               <div style={{ marginTop: 6 }}>
                 {linha('Região', totRegiao, { forte: true })}
-                {gruposRegiao.map(g => linha(`• ${g.finalidade || 'Outros'}`, g.total, { recuo: true }))}
+                {gruposRegiao.map(g => linha(`• ${g.finalidade}`, g.total, { recuo: true }))}
               </div>
               {linha('Total que saiu', saidaTotal, { forte: true, cor: 'var(--red)' })}
             </>}
-          {vCombust > 0.004 && (
-            <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--bd)' }}>
-              ⛽ Combustível/transporte no período: <b style={{ color: 'var(--tx)' }}>{fmt(vCombust)}</b>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Rodapé: Caixa local (movimento) e Remessa à Região */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10, marginTop: 10 }}>
-        <div style={card}>
-          {titulo('Caixa local (no período)')}
-          {linha('Entrou — 5% do dízimo', entra5pct, { cor: 'var(--cy)' })}
-          {ofertasQueFicam > 0.004 && linha('Entrou — ofertas especiais', ofertasQueFicam, { cor: 'var(--cy)' })}
-          {linha('Saiu — pago pelo caixa local', vBaixa, { cor: 'var(--red)' })}
-          {linha(varCaixa >= 0 ? 'Sobrou no período' : 'Faltou no período', varCaixa, { forte: true, cor: varCaixa >= 0 ? 'var(--grn)' : 'var(--red)' })}
-          <div style={{ fontSize: 10.5, color: 'var(--g)', marginTop: 6 }}>O saldo acumulado total do caixa local fica no fechamento mensal.</div>
-        </div>
-        <div style={card}>
-          {titulo('Para onde foi a arrecadação')}
-          {linha('Remessa à região', remessaRegiao, { pct: entradaTotal > 0 ? `${Math.round(remessaRegiao / entradaTotal * 100)}%` : '—' })}
-          {linha('Despesas pagas pela região', totRegiao, {})}
-          {linha('5% retido (vira caixa local)', vConcessao5, { cor: 'var(--cy)' })}
-          {linha('Total (= o que entrou)', entradaTotal, { forte: true, cor: 'var(--grn)' })}
-          <div style={{ fontSize: 10.5, color: 'var(--g)', marginTop: 6 }}>O que já foi efetivamente depositado/remetido você acompanha no fechamento de cada mês.</div>
         </div>
       </div>
     </div>
@@ -1707,9 +1683,12 @@ function VisaoGlobal({ ano }) {
   const entradaTotal = vDizimo + vOferta
 
   const despJanela = despesas.filter(d => naJanela(d.mes_ref))
-  const agrupaPorFinalidade = (lista) => {
+  const nomeConta = new Map(contas.map(k => [k.id, k.nome]))
+  // Região: agrupada pela CONTA (a descrição correta de cada despesa — Energia,
+  // Transportes, Zeladoria…), item a item, como o caixa local por finalidade.
+  const agrupaPorConta = (lista) => {
     const g = new Map()
-    for (const d of lista) { const k = String(d.finalidade || '').trim() || 'Sem finalidade'; g.set(k, (g.get(k) || 0) + (Number(d.valor) || 0)) }
+    for (const d of lista) { const k = nomeConta.get(d.conta_id) || String(d.descricao || '').trim() || 'Outros'; g.set(k, (g.get(k) || 0) + (Number(d.valor) || 0)) }
     return [...g.entries()].map(([finalidade, total]) => ({ finalidade, total })).sort((a, b) => b.total - a.total)
   }
   // Os 5% (concessão) são despesa só no papel: não é gasto, é dinheiro que FICA na
@@ -1717,7 +1696,7 @@ function VisaoGlobal({ ano }) {
   const vConcessao5 = despJanela.filter(d => d.pago_por === 'regiao' && d.conta_id === idConcessaoD).reduce((a, d) => a + (Number(d.valor) || 0), 0)
   const despRegiaoReal = despJanela.filter(d => d.pago_por === 'regiao' && d.conta_id !== idConcessaoD)
   const totRegiao = despRegiaoReal.reduce((a, d) => a + (Number(d.valor) || 0), 0)
-  const gruposRegiao = agrupaPorFinalidade(despRegiaoReal)
+  const gruposRegiao = agrupaPorConta(despRegiaoReal)
   const saidaTotal = totalInvest + totRegiao   // despesas REAIS (caixa local + região), sem os 5%
   const reCombust = /combust|gasolin|etanol|alco|álco|diesel|posto|uber|transporte|passagem|ônibus|onibus/i
   const vCombust = despJanela.filter(d => reCombust.test(d.descricao || '') || reCombust.test(d.finalidade || '')).reduce((a, d) => a + (Number(d.valor) || 0), 0)
