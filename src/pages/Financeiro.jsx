@@ -1516,7 +1516,7 @@ function MesAnoSelect({ valor, onChange, anos }) {
   )
 }
 
-function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTotal, grupos, totalInvest, totRegiao, saidaTotal, vCombust, resultado }) {
+function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTotal, vConcessao, grupos, totalInvest, totRegiao, saidaTotal, vCombust, resultado }) {
   const media = jN ? entradaTotal / jN : 0
   const positivo = resultado >= 0
 
@@ -1531,28 +1531,24 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
   const pctDe = (v) => entradaTotal > 0 ? `${Math.round(v / entradaTotal * 100)}%` : '—'
   const card = { background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 12, padding: '14px 16px' }
   const titulo = (t) => <div style={{ fontSize: 11, color: 'var(--g)', letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 }}>{t}</div>
+  const cabeca = (rotulo, valor, cor, sub, borda) => (
+    <div style={{ ...card, ...(borda ? { borderColor: borda } : {}) }}>
+      <div style={{ fontSize: 11.5, color: 'var(--g)' }}>{rotulo}</div>
+      <div style={{ fontSize: 21, fontWeight: 800, color: cor }}>{fmt(valor)}</div>
+      <div style={{ fontSize: 11, color: 'var(--g)' }}>{sub}</div>
+    </div>
+  )
 
   return (
     <div style={{ marginBottom: 8 }}>
       <div style={{ fontSize: 11, color: 'var(--g)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 10 }}>Balancete — {jRot}</div>
 
-      {/* Três números-cabeça */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 12 }}>
-        <div style={card}>
-          <div style={{ fontSize: 11.5, color: 'var(--g)' }}>Entrou</div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--grn)' }}>{fmt(entradaTotal)}</div>
-          <div style={{ fontSize: 11, color: 'var(--g)' }}>média {fmt(media)}/mês</div>
-        </div>
-        <div style={card}>
-          <div style={{ fontSize: 11.5, color: 'var(--g)' }}>Saiu</div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--red)' }}>{fmt(saidaTotal)}</div>
-          <div style={{ fontSize: 11, color: 'var(--g)' }}>região + caixa local</div>
-        </div>
-        <div style={{ ...card, borderColor: positivo ? 'var(--cgl)' : 'var(--red)' }}>
-          <div style={{ fontSize: 11.5, color: 'var(--g)' }}>Resultado</div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: positivo ? 'var(--cy)' : 'var(--red)' }}>{fmt(resultado)}</div>
-          <div style={{ fontSize: 11, color: 'var(--g)' }}>{positivo ? 'entrou mais que saiu' : 'saiu mais que entrou'}</div>
-        </div>
+      {/* Quatro números-cabeça: Entrou · Concessão · Saiu · Enviado à Região */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 10, marginBottom: 12 }}>
+        {cabeca('Entrou', entradaTotal, 'var(--grn)', `média ${fmt(media)}/mês`)}
+        {cabeca('Concessão', vConcessao, 'var(--cy)', 'devolvida pela região')}
+        {cabeca('Saiu', saidaTotal, 'var(--red)', 'despesas gerais')}
+        {cabeca('Enviado à Região', resultado, positivo ? 'var(--w)' : 'var(--red)', 'entrou − concessão − saiu', positivo ? 'var(--cgl)' : 'var(--red)')}
       </div>
 
       {/* Detalhe entradas × saídas lado a lado */}
@@ -1563,8 +1559,11 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
           {linha('Ofertas (total)', vOferta, { pct: pctDe(vOferta) })}
           {linha('• Oferta de sábado', vSab, { recuo: true })}
           {linha('• Oferta de domingo', vDom, { recuo: true })}
-          {vOutras > 0.004 && linha('• Outras entradas', vOutras, { recuo: true })}
+          {vOutras > 0.004 && linha('• Outras ofertas', vOutras, { recuo: true })}
           {linha('Total que entrou', entradaTotal, { forte: true, cor: 'var(--grn)' })}
+          <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--bd)' }}>
+            {linha('Concessão (devolvida pela região)', vConcessao, { cor: 'var(--cy)' })}
+          </div>
         </div>
         <div style={card}>
           {titulo('Saídas')}
@@ -1673,11 +1672,15 @@ function VisaoGlobal({ ano }) {
   // ---- Balancete analítico: quanto entrou e quanto saiu na janela escolhida ----
   const idSab = contas.find(k => k.lado === 'R' && /Voluntárias de Sábados/i.test(k.nome || ''))?.id
   const idDom = contas.find(k => k.lado === 'R' && /Voluntárias de Domingos/i.test(k.nome || ''))?.id
+  // Baixa de Concessão: os 5% que a região devolve ao caixa local — NÃO é arrecadação
+  // nova (já contada no dízimo/oferta quando entrou), por isso fica fora do "Entrou".
+  const idsConcessao = new Set(contas.filter(k => /concess/i.test(k.nome || '')).map(k => k.id))
   const somaC = (pred) => contrib.filter(c => !c.estornado_em && naJanela(c.mes_ref) && pred(c)).reduce((a, c) => a + (Number(c.valor) || 0), 0)
   const vDizimo = somaC(c => idsDizimo.has(c.conta_id))
   const vSab = somaC(c => c.conta_id === idSab)
   const vDom = somaC(c => c.conta_id === idDom)
-  const vOutras = somaC(c => !idsDizimo.has(c.conta_id) && c.conta_id !== idSab && c.conta_id !== idDom)
+  const vConcessao = somaC(c => idsConcessao.has(c.conta_id))
+  const vOutras = somaC(c => !idsDizimo.has(c.conta_id) && c.conta_id !== idSab && c.conta_id !== idDom && !idsConcessao.has(c.conta_id))
   const vOferta = vSab + vDom + vOutras
   const entradaTotal = vDizimo + vOferta
 
@@ -1687,7 +1690,8 @@ function VisaoGlobal({ ano }) {
   const saidaTotal = totalInvest + totRegiao
   const reCombust = /combust|gasolin|etanol|alco|álco|diesel|posto|uber|transporte|passagem|ônibus|onibus/i
   const vCombust = despJanela.filter(d => reCombust.test(d.descricao || '') || reCombust.test(d.finalidade || '')).reduce((a, d) => a + (Number(d.valor) || 0), 0)
-  const resultado = entradaTotal - saidaTotal
+  // Enviado à Região = o que entrou − a concessão devolvida − o que saiu.
+  const resultado = entradaTotal - vConcessao - saidaTotal
 
   const chip = (id, txt) => (
     <button key={id} onClick={() => setJanela(id)} style={{
@@ -1721,6 +1725,7 @@ function VisaoGlobal({ ano }) {
       <Balancete
         jRot={jRot} jN={jN}
         vDizimo={vDizimo} vSab={vSab} vDom={vDom} vOutras={vOutras} vOferta={vOferta} entradaTotal={entradaTotal}
+        vConcessao={vConcessao}
         grupos={grupos} totalInvest={totalInvest} totRegiao={totRegiao} saidaTotal={saidaTotal}
         vCombust={vCombust} resultado={resultado}
       />
