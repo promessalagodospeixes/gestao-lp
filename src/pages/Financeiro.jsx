@@ -1516,9 +1516,8 @@ function MesAnoSelect({ valor, onChange, anos }) {
   )
 }
 
-function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTotal, vConcessao, grupos, totalInvest, gruposRegiao, totRegiao, saidaTotal, vCombust, resultado }) {
+function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTotal, grupos, totalInvest, gruposRegiao, totRegiao, saidaTotal, vCombust, vConcessao5, remessaRegiao, entra5pct, ofertasQueFicam, varCaixa, vBaixa }) {
   const media = jN ? entradaTotal / jN : 0
-  const positivo = resultado >= 0
 
   const linha = (label, valor, { forte, cor, recuo, pct } = {}) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '6px 0', borderTop: forte ? '1px solid var(--bd)' : 'none' }}>
@@ -1543,11 +1542,11 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
     <div style={{ marginBottom: 8 }}>
       <div style={{ fontSize: 11, color: 'var(--g)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 10 }}>Balancete — {jRot}</div>
 
-      {/* Três números-cabeça: Entrou · Saiu · Enviado à Região */}
+      {/* Três números-cabeça: Entrou · Saiu · Remessa à Região */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 12 }}>
         {cabeca('Entrou', entradaTotal, 'var(--grn)', `média ${fmt(media)}/mês`)}
-        {cabeca('Saiu', saidaTotal, 'var(--red)', 'despesas gerais')}
-        {cabeca('Enviado à Região', resultado, positivo ? 'var(--w)' : 'var(--red)', 'entrou − saiu', positivo ? 'var(--cgl)' : 'var(--red)')}
+        {cabeca('Saiu', saidaTotal, 'var(--red)', 'gastos reais (sem os 5%)')}
+        {cabeca('Remessa à Região', remessaRegiao, 'var(--w)', 'destinado à região', 'var(--cgl)')}
       </div>
 
       {/* Detalhe entradas × saídas lado a lado */}
@@ -1562,7 +1561,7 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
           {linha('Total que entrou', entradaTotal, { forte: true, cor: 'var(--grn)' })}
         </div>
         <div style={card}>
-          {titulo('Saídas')}
+          {titulo('Saídas (gastos reais)')}
           {grupos.length === 0 && totRegiao === 0
             ? <div style={{ fontSize: 12, color: 'var(--g)', padding: '6px 0' }}>Nenhuma despesa no período.</div>
             : <>
@@ -1572,7 +1571,7 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
               {/* Região: total em cima, detalhado embaixo */}
               <div style={{ marginTop: 6 }}>
                 {linha('Região', totRegiao, { forte: true })}
-                {gruposRegiao.map(g => linha(`• ${g.finalidade}`, g.total, { recuo: true }))}
+                {gruposRegiao.map(g => linha(`• ${g.finalidade || 'Outros'}`, g.total, { recuo: true }))}
               </div>
               {linha('Total que saiu', saidaTotal, { forte: true, cor: 'var(--red)' })}
             </>}
@@ -1581,6 +1580,26 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
               ⛽ Combustível/transporte no período: <b style={{ color: 'var(--tx)' }}>{fmt(vCombust)}</b>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Rodapé: Caixa local (movimento) e Remessa à Região */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10, marginTop: 10 }}>
+        <div style={card}>
+          {titulo('Caixa local (no período)')}
+          {linha('Entrou — 5% do dízimo', entra5pct, { cor: 'var(--cy)' })}
+          {ofertasQueFicam > 0.004 && linha('Entrou — ofertas especiais', ofertasQueFicam, { cor: 'var(--cy)' })}
+          {linha('Saiu — pago pelo caixa local', vBaixa, { cor: 'var(--red)' })}
+          {linha(varCaixa >= 0 ? 'Sobrou no período' : 'Faltou no período', varCaixa, { forte: true, cor: varCaixa >= 0 ? 'var(--grn)' : 'var(--red)' })}
+          <div style={{ fontSize: 10.5, color: 'var(--g)', marginTop: 6 }}>O saldo acumulado total do caixa local fica no fechamento mensal.</div>
+        </div>
+        <div style={card}>
+          {titulo('Para onde foi a arrecadação')}
+          {linha('Remessa à região', remessaRegiao, { pct: entradaTotal > 0 ? `${Math.round(remessaRegiao / entradaTotal * 100)}%` : '—' })}
+          {linha('Despesas pagas pela região', totRegiao, {})}
+          {linha('5% retido (vira caixa local)', vConcessao5, { cor: 'var(--cy)' })}
+          {linha('Total (= o que entrou)', entradaTotal, { forte: true, cor: 'var(--grn)' })}
+          <div style={{ fontSize: 10.5, color: 'var(--g)', marginTop: 6 }}>O que já foi efetivamente depositado/remetido você acompanha no fechamento de cada mês.</div>
         </div>
       </div>
     </div>
@@ -1674,32 +1693,47 @@ function VisaoGlobal({ ano }) {
   // ---- Balancete analítico: quanto entrou e quanto saiu na janela escolhida ----
   const idSab = contas.find(k => k.lado === 'R' && /Voluntárias de Sábados/i.test(k.nome || ''))?.id
   const idDom = contas.find(k => k.lado === 'R' && /Voluntárias de Domingos/i.test(k.nome || ''))?.id
-  // Baixa de Concessão: os 5% que a região devolve ao caixa local — NÃO é arrecadação
-  // nova (já contada no dízimo/oferta quando entrou), por isso fica fora do "Entrou".
-  const idsConcessao = new Set(contas.filter(k => /concess/i.test(k.nome || '')).map(k => k.id))
-  const somaC = (pred) => contrib.filter(c => !c.estornado_em && naJanela(c.mes_ref) && pred(c)).reduce((a, c) => a + (Number(c.valor) || 0), 0)
+  const idBaixa = contas.find(k => k.papel === 'baixa' && k.lado === 'R')?.id          // R46 Baixa de Concessão
+  const idConcessaoD = contas.find(k => k.papel === 'concessao' && k.lado === 'D')?.id  // D42 os 5% retidos
+  // Baixa de Concessão (lado receita) NÃO é entrada: é o pedaço da despesa pago pelo
+  // caixa local. Fica fora do "Entrou" (que é só dízimo + ofertas de verdade).
+  const somaC = (pred) => contrib.filter(c => !c.estornado_em && !c.apenas_registro && naJanela(c.mes_ref) && pred(c)).reduce((a, c) => a + (Number(c.valor) || 0), 0)
   const vDizimo = somaC(c => idsDizimo.has(c.conta_id))
   const vSab = somaC(c => c.conta_id === idSab)
   const vDom = somaC(c => c.conta_id === idDom)
-  const vConcessao = somaC(c => idsConcessao.has(c.conta_id))
-  const vOutras = somaC(c => !idsDizimo.has(c.conta_id) && c.conta_id !== idSab && c.conta_id !== idDom && !idsConcessao.has(c.conta_id))
+  const vBaixa = somaC(c => c.conta_id === idBaixa)
+  const vOutras = somaC(c => !idsDizimo.has(c.conta_id) && c.conta_id !== idSab && c.conta_id !== idDom && c.conta_id !== idBaixa)
   const vOferta = vSab + vDom + vOutras
   const entradaTotal = vDizimo + vOferta
 
   const despJanela = despesas.filter(d => naJanela(d.mes_ref))
-  const despRegiao = despJanela.filter(d => d.pago_por === 'regiao')
-  const totRegiao = despRegiao.reduce((a, d) => a + (Number(d.valor) || 0), 0)
   const agrupaPorFinalidade = (lista) => {
     const g = new Map()
     for (const d of lista) { const k = String(d.finalidade || '').trim() || 'Sem finalidade'; g.set(k, (g.get(k) || 0) + (Number(d.valor) || 0)) }
     return [...g.entries()].map(([finalidade, total]) => ({ finalidade, total })).sort((a, b) => b.total - a.total)
   }
-  const gruposRegiao = agrupaPorFinalidade(despRegiao)
-  const saidaTotal = totalInvest + totRegiao
+  // Os 5% (concessão) são despesa só no papel: não é gasto, é dinheiro que FICA na
+  // igreja (vira caixa local). Por isso fica fora do "Saiu" real.
+  const vConcessao5 = despJanela.filter(d => d.pago_por === 'regiao' && d.conta_id === idConcessaoD).reduce((a, d) => a + (Number(d.valor) || 0), 0)
+  const despRegiaoReal = despJanela.filter(d => d.pago_por === 'regiao' && d.conta_id !== idConcessaoD)
+  const totRegiao = despRegiaoReal.reduce((a, d) => a + (Number(d.valor) || 0), 0)
+  const gruposRegiao = agrupaPorFinalidade(despRegiaoReal)
+  const saidaTotal = totalInvest + totRegiao   // despesas REAIS (caixa local + região), sem os 5%
   const reCombust = /combust|gasolin|etanol|alco|álco|diesel|posto|uber|transporte|passagem|ônibus|onibus/i
   const vCombust = despJanela.filter(d => reCombust.test(d.descricao || '') || reCombust.test(d.finalidade || '')).reduce((a, d) => a + (Number(d.valor) || 0), 0)
-  // Enviado à Região = o que entrou − o que saiu (despesas gerais).
-  const resultado = entradaTotal - saidaTotal
+
+  // ---- Para onde foi a arrecadação (mesmo motor do relatório mensal) ----
+  // Identidade da tesouraria: remessa = entradas(incl.baixa) − saídas(incl.5%).
+  // Como a baixa = despesas do caixa local, isso simplifica para:
+  //   remessa = arrecadação − despesas da região − 5% retido.
+  // E arrecadação = remessa + despesas da região + 5% retido (fecha exato).
+  const remessaRegiao = entradaTotal - totRegiao - vConcessao5
+  // Caixa local no período: entra os 5% do dízimo (+ ofertas especiais marcadas),
+  // sai a baixa (= despesas pagas pelo caixa local). Mesmo cálculo do motor mensal.
+  const ofertasQueFicam = somaC(c => c.pro_caixa_local)
+  const entra5pct = vDizimo * 0.05
+  const entraCaixa = entra5pct + ofertasQueFicam
+  const varCaixa = entraCaixa - vBaixa
 
   const chip = (id, txt) => (
     <button key={id} onClick={() => setJanela(id)} style={{
@@ -1733,9 +1767,10 @@ function VisaoGlobal({ ano }) {
       <Balancete
         jRot={jRot} jN={jN}
         vDizimo={vDizimo} vSab={vSab} vDom={vDom} vOutras={vOutras} vOferta={vOferta} entradaTotal={entradaTotal}
-        vConcessao={vConcessao}
         grupos={grupos} totalInvest={totalInvest} gruposRegiao={gruposRegiao} totRegiao={totRegiao} saidaTotal={saidaTotal}
-        vCombust={vCombust} resultado={resultado}
+        vCombust={vCombust}
+        vConcessao5={vConcessao5} remessaRegiao={remessaRegiao}
+        entra5pct={entra5pct} ofertasQueFicam={ofertasQueFicam} varCaixa={varCaixa} vBaixa={vBaixa}
       />
 
       {/* ===== Panorama dos dizimistas ===== */}
