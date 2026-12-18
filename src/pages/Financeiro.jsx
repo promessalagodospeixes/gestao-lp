@@ -1543,12 +1543,11 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
     <div style={{ marginBottom: 8 }}>
       <div style={{ fontSize: 11, color: 'var(--g)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 10 }}>Balancete — {jRot}</div>
 
-      {/* Quatro números-cabeça: Entrou · Concessão · Saiu · Enviado à Região */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 10, marginBottom: 12 }}>
+      {/* Três números-cabeça: Entrou · Saiu · Enviado à Região */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 12 }}>
         {cabeca('Entrou', entradaTotal, 'var(--grn)', `média ${fmt(media)}/mês`)}
-        {cabeca('Concessão', vConcessao, 'var(--cy)', '5% sobre o dízimo')}
         {cabeca('Saiu', saidaTotal, 'var(--red)', 'despesas gerais')}
-        {cabeca('Enviado à Região', resultado, positivo ? 'var(--w)' : 'var(--red)', 'entrou − concessão − saiu', positivo ? 'var(--cgl)' : 'var(--red)')}
+        {cabeca('Enviado à Região', resultado, positivo ? 'var(--w)' : 'var(--red)', 'entrou − saiu', positivo ? 'var(--cgl)' : 'var(--red)')}
       </div>
 
       {/* Detalhe entradas × saídas lado a lado */}
@@ -1561,9 +1560,6 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
           {linha('• Oferta de domingo', vDom, { recuo: true })}
           {vOutras > 0.004 && linha('• Outras ofertas', vOutras, { recuo: true })}
           {linha('Total que entrou', entradaTotal, { forte: true, cor: 'var(--grn)' })}
-          <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--bd)' }}>
-            {linha('Concessão · 5% sobre o dízimo', vConcessao, { cor: 'var(--cy)' })}
-          </div>
         </div>
         <div style={card}>
           {titulo('Saídas')}
@@ -1702,8 +1698,8 @@ function VisaoGlobal({ ano }) {
   const saidaTotal = totalInvest + totRegiao
   const reCombust = /combust|gasolin|etanol|alco|álco|diesel|posto|uber|transporte|passagem|ônibus|onibus/i
   const vCombust = despJanela.filter(d => reCombust.test(d.descricao || '') || reCombust.test(d.finalidade || '')).reduce((a, d) => a + (Number(d.valor) || 0), 0)
-  // Enviado à Região = o que entrou − a concessão devolvida − o que saiu.
-  const resultado = entradaTotal - vConcessao - saidaTotal
+  // Enviado à Região = o que entrou − o que saiu (despesas gerais).
+  const resultado = entradaTotal - saidaTotal
 
   const chip = (id, txt) => (
     <button key={id} onClick={() => setJanela(id)} style={{
