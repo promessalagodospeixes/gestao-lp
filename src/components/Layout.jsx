@@ -26,6 +26,7 @@ import Solicitacoes from '../pages/Solicitacoes.jsx'
 import Auditoria from '../pages/Auditoria.jsx'
 import Ocorrencias from '../pages/Ocorrencias.jsx'
 import Atas from '../pages/Atas.jsx'
+import Downloads from '../pages/Downloads.jsx'
 import Perfil from '../pages/Perfil.jsx'
 import SitePublico from '../pages/SitePublico.jsx'
 import MuralOracao from '../pages/MuralOracao.jsx'
@@ -53,6 +54,7 @@ const TITLES = {
   auditoria: 'Auditoria',
   ocorrencias: 'Ocorrências',
   atas: 'Secretaria',
+  downloads: 'Downloads de Documentos',
   perfil: 'Meu Perfil',
   site: 'Site Público',
 }
@@ -80,6 +82,7 @@ const PAGES = {
   auditoria: Auditoria,
   ocorrencias: Ocorrencias,
   atas: Atas,
+  downloads: Downloads,
   perfil: Perfil,
   site: SitePublico,
   oracao: MuralOracao,

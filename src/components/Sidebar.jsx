@@ -4,7 +4,7 @@ import {
   LayoutDashboard, CalendarCheck2, BookOpen, Music4, Mic2, Disc3,
   CalendarDays, Megaphone, HeartHandshake, Users, SlidersHorizontal, Crown,
   Wallet, UserCog, Inbox, FileText, TriangleAlert, ClipboardList, LogOut, Globe,
-  ClipboardCheck, Activity, HandHeart
+  ClipboardCheck, Activity, HandHeart, Download
 } from 'lucide-react'
 
 // Ícone por id de página (substitui os emojis)
@@ -29,6 +29,7 @@ const ICONS = {
   usuarios: UserCog,
   solicitacoes: Inbox,
   atas: FileText,
+  downloads: Download,
   ocorrencias: TriangleAlert,
   auditoria: ClipboardList,
   site: Globe,
@@ -56,6 +57,7 @@ const ALL_ITEMS = [
   { id:'lideranca', label:'Liderança' },
   { id:'financeiro', label:'Financeiro' },
   { id:'atas', label:'Secretaria' },
+  { id:'downloads', label:'Downloads' },
   { id:'devocional', label:'Devocional' },
   { id:'site', label:'Site Público' },
   { id:'oracao', label:'Mural de Oração' },
@@ -104,6 +106,7 @@ const NAV = {
     ]},
     { sec: 'Secretaria', items: [
       { id: 'atas', label: 'Secretaria' },
+      { id: 'downloads', label: 'Downloads' },
       { id: 'membros', label: 'Membros' },
       { id: 'frequencia', label: 'Frequência' },
       { id: 'lideranca', label: 'Liderança' },
