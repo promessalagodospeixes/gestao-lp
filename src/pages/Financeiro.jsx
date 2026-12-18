@@ -685,7 +685,8 @@ export default function Financeiro() {
         <td style={td}>—</td>
         <td style={{ ...td, fontWeight: 700, color: 'var(--w)' }}>
           <span style={{ color: 'var(--cy)', marginRight: 6 }}>{grupoAberto[key] ? '▾' : '▸'}</span>
-          {label} <span style={{ fontWeight: 400, color: 'var(--g)', fontSize: 11.5 }}>({itens.length} lançamento{itens.length > 1 ? 's' : ''} — toque para {grupoAberto[key] ? 'ocultar' : 'ver'})</span>
+          {label}
+          {grupoAberto[key] && <div style={{ fontWeight: 400, color: 'var(--g)', fontSize: 11 }}>{itens.length} lançamento{itens.length > 1 ? 's' : ''}</div>}
         </td>
         <td style={td}><Tag color="gray">OFERTA</Tag></td>
         <td style={td}></td>
@@ -840,8 +841,8 @@ export default function Financeiro() {
                     {[...oferResto].sort((a, b) => String(a.data).localeCompare(String(b.data))).map(c => linhaReceb(c))}
 
                     {/* Ofertas de Sábado e Domingo: recolhidas num total (abre na setinha) */}
-                    {grupoRecolhido('sab', contaSab?.nome || 'Ofertas Voluntárias de Sábados', oferSab)}
-                    {grupoRecolhido('dom', contaDom?.nome || 'Ofertas Voluntárias de Domingos', oferDom)}
+                    {grupoRecolhido('sab', 'Oferta Sábado', oferSab)}
+                    {grupoRecolhido('dom', 'Oferta Domingo', oferDom)}
 
                     {/* Dízimo: recolhido num total. Nomes só aparecem se você abrir. */}
                     {dizimosMes.length > 0 && (
@@ -850,7 +851,8 @@ export default function Financeiro() {
                         <td style={td}>—</td>
                         <td style={{ ...td, fontWeight: 700, color: 'var(--w)' }}>
                           <span style={{ color: 'var(--cy)', marginRight: 6 }}>{dizAberto ? '▾' : '▸'}</span>
-                          Dízimo <span style={{ fontWeight: 400, color: 'var(--g)', fontSize: 11.5 }}>({dizimosMes.length} contribuinte{dizimosMes.length > 1 ? 's' : ''} — toque para {dizAberto ? 'ocultar' : 'ver'})</span>
+                          Dízimo
+                          {dizAberto && <div style={{ fontWeight: 400, color: 'var(--g)', fontSize: 11 }}>{dizimosMes.length} contribuinte{dizimosMes.length > 1 ? 's' : ''}</div>}
                         </td>
                         <td style={td}><Tag color="gray">DÍZIMOS</Tag></td>
                         <td style={td}></td>
