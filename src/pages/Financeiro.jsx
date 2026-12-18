@@ -1495,6 +1495,76 @@ const listaMeses = (d1, d2) => {
 const MESES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const rotuloMesCurto = (ym) => { const [a, m] = ym.split('-'); return `${MESES_CURTO[Number(m) - 1]}/${a.slice(2)}` }
 
+function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTotal, grupos, totalInvest, totRegiao, saidaTotal, vCombust, resultado }) {
+  const media = jN ? entradaTotal / jN : 0
+  const positivo = resultado >= 0
+
+  const linha = (label, valor, { forte, cor, recuo, pct } = {}) => (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '6px 0', borderTop: forte ? '1px solid var(--bd)' : 'none' }}>
+      <span style={{ fontSize: forte ? 13.5 : 12.5, fontWeight: forte ? 700 : 400, color: forte ? 'var(--w)' : 'var(--gl)', paddingLeft: recuo ? 12 : 0 }}>
+        {label}{pct != null && <span style={{ color: 'var(--g)', fontWeight: 400, fontSize: 11 }}> · {pct}</span>}
+      </span>
+      <span style={{ fontSize: forte ? 14 : 13, fontWeight: forte ? 800 : 600, color: cor || (forte ? 'var(--w)' : 'var(--tx)'), whiteSpace: 'nowrap' }}>{fmt(valor)}</span>
+    </div>
+  )
+  const pctDe = (v) => entradaTotal > 0 ? `${Math.round(v / entradaTotal * 100)}%` : '—'
+  const card = { background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 12, padding: '14px 16px' }
+  const titulo = (t) => <div style={{ fontSize: 11, color: 'var(--g)', letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 }}>{t}</div>
+
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <div style={{ fontSize: 11, color: 'var(--g)', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 10 }}>Balancete — {jRot}</div>
+
+      {/* Três números-cabeça */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 12 }}>
+        <div style={card}>
+          <div style={{ fontSize: 11.5, color: 'var(--g)' }}>Entrou</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--grn)' }}>{fmt(entradaTotal)}</div>
+          <div style={{ fontSize: 11, color: 'var(--g)' }}>média {fmt(media)}/mês</div>
+        </div>
+        <div style={card}>
+          <div style={{ fontSize: 11.5, color: 'var(--g)' }}>Saiu</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--red)' }}>{fmt(saidaTotal)}</div>
+          <div style={{ fontSize: 11, color: 'var(--g)' }}>região + caixa local</div>
+        </div>
+        <div style={{ ...card, borderColor: positivo ? 'var(--cgl)' : 'var(--red)' }}>
+          <div style={{ fontSize: 11.5, color: 'var(--g)' }}>Resultado</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: positivo ? 'var(--cy)' : 'var(--red)' }}>{fmt(resultado)}</div>
+          <div style={{ fontSize: 11, color: 'var(--g)' }}>{positivo ? 'entrou mais que saiu' : 'saiu mais que entrou'}</div>
+        </div>
+      </div>
+
+      {/* Detalhe entradas × saídas lado a lado */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+        <div style={card}>
+          {titulo('Entradas')}
+          {linha('Dízimos', vDizimo, { pct: pctDe(vDizimo) })}
+          {linha('Ofertas (total)', vOferta, { pct: pctDe(vOferta) })}
+          {linha('• Oferta de sábado', vSab, { recuo: true })}
+          {linha('• Oferta de domingo', vDom, { recuo: true })}
+          {vOutras > 0.004 && linha('• Outras entradas', vOutras, { recuo: true })}
+          {linha('Total que entrou', entradaTotal, { forte: true, cor: 'var(--grn)' })}
+        </div>
+        <div style={card}>
+          {titulo('Saídas')}
+          {grupos.length === 0 && totRegiao === 0
+            ? <div style={{ fontSize: 12, color: 'var(--g)', padding: '6px 0' }}>Nenhuma despesa no período.</div>
+            : <>
+              {grupos.map(g => linha(`Caixa local · ${g.finalidade}`, g.total, {}))}
+              {totRegiao > 0 && linha('Pago pela Região', totRegiao, {})}
+              {linha('Total que saiu', saidaTotal, { forte: true, cor: 'var(--red)' })}
+            </>}
+          {vCombust > 0.004 && (
+            <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--bd)' }}>
+              ⛽ Combustível/transporte no período: <b style={{ color: 'var(--tx)' }}>{fmt(vCombust)}</b>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function VisaoGlobal({ ano }) {
   const { state } = useStore()
   const pessoas = (state.membrosTodos?.length ? state.membrosTodos : state.membros) || []
@@ -1579,6 +1649,25 @@ function VisaoGlobal({ ano }) {
   const grupos = porFinalidade(despEscopo)
   const totalInvest = grupos.reduce((a, g) => a + g.total, 0)
 
+  // ---- Balancete analítico: quanto entrou e quanto saiu na janela escolhida ----
+  const idSab = contas.find(k => k.lado === 'R' && /Voluntárias de Sábados/i.test(k.nome || ''))?.id
+  const idDom = contas.find(k => k.lado === 'R' && /Voluntárias de Domingos/i.test(k.nome || ''))?.id
+  const somaC = (pred) => contrib.filter(c => !c.estornado_em && naJanela(c.mes_ref) && pred(c)).reduce((a, c) => a + (Number(c.valor) || 0), 0)
+  const vDizimo = somaC(c => idsDizimo.has(c.conta_id))
+  const vSab = somaC(c => c.conta_id === idSab)
+  const vDom = somaC(c => c.conta_id === idDom)
+  const vOutras = somaC(c => !idsDizimo.has(c.conta_id) && c.conta_id !== idSab && c.conta_id !== idDom)
+  const vOferta = vSab + vDom + vOutras
+  const entradaTotal = vDizimo + vOferta
+
+  const despJanela = despesas.filter(d => naJanela(d.mes_ref))
+  const despRegiao = despJanela.filter(d => d.pago_por === 'regiao')
+  const totRegiao = despRegiao.reduce((a, d) => a + (Number(d.valor) || 0), 0)
+  const saidaTotal = totalInvest + totRegiao
+  const reCombust = /combust|gasolin|etanol|alco|álco|diesel|posto|uber|transporte|passagem|ônibus|onibus/i
+  const vCombust = despJanela.filter(d => reCombust.test(d.descricao || '') || reCombust.test(d.finalidade || '')).reduce((a, d) => a + (Number(d.valor) || 0), 0)
+  const resultado = entradaTotal - saidaTotal
+
   const chip = (id, txt) => (
     <button key={id} onClick={() => setJanela(id)} style={{
       padding: '7px 12px', borderRadius: 8, fontSize: 12.5, cursor: 'pointer',
@@ -1607,7 +1696,16 @@ function VisaoGlobal({ ano }) {
       </div>
       <div style={{ fontSize: 12, color: 'var(--cy)', marginBottom: 14 }}>Janela: <b>{jRot}</b>{jDe && jAte ? ` (${brMes(jDe)} a ${brMes(jAte)})` : ''} — {jN} {jN === 1 ? 'mês' : 'meses'}.</div>
 
+      {/* ===== Balancete analítico — entrou × saiu na janela ===== */}
+      <Balancete
+        jRot={jRot} jN={jN}
+        vDizimo={vDizimo} vSab={vSab} vDom={vDom} vOutras={vOutras} vOferta={vOferta} entradaTotal={entradaTotal}
+        grupos={grupos} totalInvest={totalInvest} totRegiao={totRegiao} saidaTotal={saidaTotal}
+        vCombust={vCombust} resultado={resultado}
+      />
+
       {/* ===== Panorama dos dizimistas ===== */}
+      <div style={{ fontSize: 11, color: 'var(--g)', letterSpacing: 1.5, textTransform: 'uppercase', margin: '26px 0 10px' }}>Quem dizimou no período</div>
       <div style={{ fontSize: 12.5, color: 'var(--gl)', marginBottom: 12, lineHeight: 1.5 }}>
         Uma leitura do rebanho, não uma cobrança. Muda a janela acima e os números se movem: veja quem dizimou, quantas vezes, e quem faltou no período. O telefone está do lado para procurar a pessoa.
       </div>
