@@ -1546,7 +1546,7 @@ function Balancete({ jRot, jN, vDizimo, vSab, vDom, vOutras, vOferta, entradaTot
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 12 }}>
         {cabeca('Entrou', entradaTotal, 'var(--grn)', `média ${fmt(media)}/mês`)}
         {cabeca('Saiu', saidaTotal, 'var(--red)', 'gastos reais (sem os 5%)')}
-        {cabeca('Remessa à Região', remessaRegiao, 'var(--w)', 'destinado à região', 'var(--cgl)')}
+        {cabeca('Remessa à Região', remessaRegiao, 'var(--w)', 'entrou − concessão − saiu', 'var(--cgl)')}
       </div>
 
       {/* Detalhe entradas × saídas lado a lado */}
@@ -1703,10 +1703,9 @@ function VisaoGlobal({ ano }) {
 
   // ---- Para onde foi a arrecadação (mesmo motor do relatório mensal) ----
   // Identidade da tesouraria: remessa = entradas(incl.baixa) − saídas(incl.5%).
-  // Como a baixa = despesas do caixa local, isso simplifica para:
-  //   remessa = arrecadação − despesas da região − 5% retido.
-  // E arrecadação = remessa + despesas da região + 5% retido (fecha exato).
-  const remessaRegiao = entradaTotal - totRegiao - vConcessao5
+  // Remessa = o que entrou − a concessão (5%) − tudo o que saiu.
+  // Fecha exato na tela: Entrou − Concessão − Saiu = Remessa.
+  const remessaRegiao = entradaTotal - vConcessao5 - saidaTotal
   // Caixa local no período: entra os 5% do dízimo (+ ofertas especiais marcadas),
   // sai a baixa (= despesas pagas pelo caixa local). Mesmo cálculo do motor mensal.
   const ofertasQueFicam = somaC(c => c.pro_caixa_local)
