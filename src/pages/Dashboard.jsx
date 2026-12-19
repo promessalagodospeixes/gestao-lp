@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { MESES_A, DISP_OPTS, fmtBR, nextWeekend, getSabDom, getCultosOrdenados, cultoNomeDe, cultoLabelDe, waLink, nomeDisp, cargosArray } from '../lib/utils.js'
 import { StatCard, Btn } from '../components/UI.jsx'
-import { getToken } from '../lib/supabase.js'
+import { getToken, dbGet } from '../lib/supabase.js'
 import { Sun, Moon, Check, MessageCircle, ChevronDown, Music, Copy, X, Eye } from 'lucide-react'
 
 export default function Dashboard() {
@@ -16,13 +16,33 @@ export default function Dashboard() {
   const [letraAberta, setLetraAberta] = useState(null) // 'itemIdx-numMusica' da letra expandida
   const [verLideranca, setVerLideranca] = useState(false)
 
-  // ── Financeiro (admin) ────────────────────────────────────────────────────
-  const finMes = (financeiro||[]).filter(f => {
-    const d = new Date((f.data||'')+'T00:00:00')
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
-  })
-  const saldo = finMes.filter(f=>f.tipo==='entrada').reduce((a,b)=>a+b.valor,0)
-              - finMes.filter(f=>f.tipo==='saida').reduce((a,b)=>a+b.valor,0)
+  // ── Financeiro (admin) — lê a tesouraria real (fin_*) ─────────────────────
+  const [finContrib, setFinContrib] = useState(null)
+  const [finDesp, setFinDesp] = useState(null)
+  const [finContas, setFinContas] = useState(null)
+  useEffect(() => {
+    if (!ehGestor) return
+    let vivo = true
+    Promise.all([dbGet('fin_contribuicoes'), dbGet('fin_despesas'), dbGet('fin_contas')])
+      .then(([c, d, k]) => { if (vivo) { setFinContrib(c || []); setFinDesp(d || []); setFinContas(k || []) } })
+      .catch(() => {})
+    return () => { vivo = false }
+  }, [ehGestor])
+
+  const ymDe = (v) => { const d = new Date(v); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') }
+  const idsBaixa = new Set((finContas || []).filter(k => k.papel === 'baixa').map(k => k.id))
+  const idConcessaoD = (finContas || []).find(k => k.papel === 'concessao' && k.lado === 'D')?.id
+  // entradas = arrecadação real (dízimo + ofertas), sem a baixa de concessão
+  const entradasMesRef = (ym) => (finContrib || [])
+    .filter(c => !c.estornado_em && !c.apenas_registro && !idsBaixa.has(c.conta_id) && ymDe(c.mes_ref) === ym)
+    .reduce((a, c) => a + (Number(c.valor) || 0), 0)
+  // saídas = gastos reais, sem os 5% (concessão)
+  const saidasMesRef = (ym) => (finDesp || [])
+    .filter(d => d.conta_id !== idConcessaoD && ymDe(d.mes_ref) === ym)
+    .reduce((a, d) => a + (Number(d.valor) || 0), 0)
+
+  const ymAtual = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')
+  const saldo = entradasMesRef(ymAtual) - saidasMesRef(ymAtual)
 
   // ── Próximo FDS ───────────────────────────────────────────────────────────
   const { sab, dom } = nextWeekend()
@@ -506,16 +526,15 @@ export default function Dashboard() {
             const pctMembros = Math.min(100, Math.round((totalMembros / META_MEMBROS) * 100))
             const comFuncao = (membros||[]).filter(m => (funcoes||[]).some(f => (f.membros||[]).includes(m.nome))).length
             const semFuncao = totalMembros - comFuncao
-            const entradas = finMes.filter(f=>f.tipo==='entrada').reduce((a,b)=>a+b.valor,0)
-            const saidas = finMes.filter(f=>f.tipo==='saida').reduce((a,b)=>a+b.valor,0)
+            const entradas = entradasMesRef(ymAtual)
+            const saidas = saidasMesRef(ymAtual)
             const maxFin = Math.max(entradas, saidas, 1)
 
-            // Últimos 6 meses financeiro
+            // Últimos 6 meses financeiro (tesouraria real)
             const mesesFin = Array.from({length:6},(_,i)=>{
               const d = new Date(now.getFullYear(), now.getMonth()-5+i, 1)
-              const ent = (financeiro||[]).filter(f=>{ const fd=new Date((f.data||'')+'T00:00:00'); return fd.getMonth()===d.getMonth()&&fd.getFullYear()===d.getFullYear()&&f.tipo==='entrada' }).reduce((a,b)=>a+b.valor,0)
-              const sai = (financeiro||[]).filter(f=>{ const fd=new Date((f.data||'')+'T00:00:00'); return fd.getMonth()===d.getMonth()&&fd.getFullYear()===d.getFullYear()&&f.tipo==='saida' }).reduce((a,b)=>a+b.valor,0)
-              return { label: MESES_A[d.getMonth()], ent, sai }
+              const ym = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')
+              return { label: MESES_A[d.getMonth()], ent: entradasMesRef(ym), sai: saidasMesRef(ym) }
             })
             const maxMes = Math.max(...mesesFin.flatMap(m=>[m.ent,m.sai]), 1)
 
