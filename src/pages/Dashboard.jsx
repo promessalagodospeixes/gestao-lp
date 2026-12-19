@@ -3,6 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { MESES_A, DISP_OPTS, fmtBR, nextWeekend, getSabDom, getCultosOrdenados, cultoNomeDe, cultoLabelDe, waLink, nomeDisp, cargosArray } from '../lib/utils.js'
 import { StatCard, Btn } from '../components/UI.jsx'
 import { getToken, dbGet } from '../lib/supabase.js'
+import { fecharMes } from '../lib/tesouraria.js'
 import { Sun, Moon, Check, MessageCircle, ChevronDown, Music, Copy, X, Eye } from 'lucide-react'
 
 export default function Dashboard() {
@@ -20,16 +21,18 @@ export default function Dashboard() {
   const [finContrib, setFinContrib] = useState(null)
   const [finDesp, setFinDesp] = useState(null)
   const [finContas, setFinContas] = useState(null)
+  const [finMeses, setFinMeses] = useState(null)
   useEffect(() => {
     if (!ehGestor) return
     let vivo = true
-    Promise.all([dbGet('fin_contribuicoes'), dbGet('fin_despesas'), dbGet('fin_contas')])
-      .then(([c, d, k]) => { if (vivo) { setFinContrib(c || []); setFinDesp(d || []); setFinContas(k || []) } })
+    Promise.all([dbGet('fin_contribuicoes'), dbGet('fin_despesas'), dbGet('fin_contas'), dbGet('fin_meses')])
+      .then(([c, d, k, m]) => { if (vivo) { setFinContrib(c || []); setFinDesp(d || []); setFinContas(k || []); setFinMeses(m || []) } })
       .catch(() => {})
     return () => { vivo = false }
   }, [ehGestor])
 
   const ymDe = (v) => { const d = new Date(v); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') }
+  const rotuloYm = (ym) => { const [a, m] = ym.split('-'); return `${MESES_A[Number(m) - 1]}/${a}` }
   const idsBaixa = new Set((finContas || []).filter(k => k.papel === 'baixa').map(k => k.id))
   const idConcessaoD = (finContas || []).find(k => k.papel === 'concessao' && k.lado === 'D')?.id
   // entradas = arrecadação real (dízimo + ofertas), sem a baixa de concessão
@@ -41,8 +44,36 @@ export default function Dashboard() {
     .filter(d => d.conta_id !== idConcessaoD && ymDe(d.mes_ref) === ym)
     .reduce((a, d) => a + (Number(d.valor) || 0), 0)
 
-  const ymAtual = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')
-  const saldo = entradasMesRef(ymAtual) - saidasMesRef(ymAtual)
+  // último mês que tem movimento (pra não mostrar o mês atual vazio)
+  const ultMesComDados = (() => {
+    for (let i = 0; i < 18; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+      if (entradasMesRef(ym) > 0.004 || saidasMesRef(ym) > 0.004) return ym
+    }
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')
+  })()
+  const saldo = entradasMesRef(ultMesComDados) - saidasMesRef(ultMesComDados)
+
+  // Saldo do caixa local pela engine oficial: pega o último mês FECHADO e rola
+  // para frente os meses seguintes que já têm lançamento.
+  const caixaLocal = (() => {
+    if (!finMeses || !finContas || !finContrib || !finDesp || !finMeses.length) return null
+    const mesesOrd = finMeses.slice().sort((a, b) => new Date(a.ref) - new Date(b.ref))
+    const ult = mesesOrd[mesesOrd.length - 1]
+    const ultYm = ymDe(ult.ref)
+    const base = fecharMes({ contas: finContas, contribuicoes: (finContrib || []).filter(x => ymDe(x.mes_ref) === ultYm), despesas: (finDesp || []).filter(x => ymDe(x.mes_ref) === ultYm), depositos: [], saldoAnterior: Number(ult.saldo_caixa_anterior || 0), historico: ult.historico })
+    let saldoC = base.saldoCaixa, ref = ultYm
+    const seguintes = [...new Set([...(finContrib || []), ...(finDesp || [])].map(x => ymDe(x.mes_ref)))].filter(y => y > ultYm).sort()
+    for (const y of seguintes) {
+      const cc = (finContrib || []).filter(x => ymDe(x.mes_ref) === y)
+      const dd = (finDesp || []).filter(x => ymDe(x.mes_ref) === y)
+      if (!cc.length && !dd.length) continue
+      saldoC = fecharMes({ contas: finContas, contribuicoes: cc, despesas: dd, depositos: [], saldoAnterior: saldoC, historico: false }).saldoCaixa
+      ref = y
+    }
+    return { valor: saldoC, ref }
+  })()
 
   // ── Próximo FDS ───────────────────────────────────────────────────────────
   const { sab, dom } = nextWeekend()
@@ -526,8 +557,8 @@ export default function Dashboard() {
             const pctMembros = Math.min(100, Math.round((totalMembros / META_MEMBROS) * 100))
             const comFuncao = (membros||[]).filter(m => (funcoes||[]).some(f => (f.membros||[]).includes(m.nome))).length
             const semFuncao = totalMembros - comFuncao
-            const entradas = entradasMesRef(ymAtual)
-            const saidas = saidasMesRef(ymAtual)
+            const entradas = entradasMesRef(ultMesComDados)
+            const saidas = saidasMesRef(ultMesComDados)
             const maxFin = Math.max(entradas, saidas, 1)
 
             // Últimos 6 meses financeiro (tesouraria real)
@@ -599,9 +630,16 @@ export default function Dashboard() {
                   </div>
                 </Card>
 
-                {/* Financeiro do mês */}
-                <Card title={`Financeiro — ${MESES_A[now.getMonth()]}`}>
-                  <div className="grid-2" style={{gap:10,marginBottom:12}}>
+                {/* Financeiro — último mês com movimento + caixa local */}
+                <Card title={`Financeiro — ${rotuloYm(ultMesComDados)}`}>
+                  {caixaLocal && (
+                    <div style={{marginBottom:12,paddingBottom:12,borderBottom:'1px solid var(--bd)'}}>
+                      <div style={{fontSize:9,color:'var(--cy)',letterSpacing:1,textTransform:'uppercase'}}>Caixa local</div>
+                      <div style={{fontFamily:'var(--font-display)',fontSize:28,fontWeight:800,color:'var(--cy)',lineHeight:1.1}}>R${caixaLocal.valor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+                      <div style={{fontSize:10,color:'var(--g)'}}>saldo em {rotuloYm(caixaLocal.ref)}</div>
+                    </div>
+                  )}
+                  <div className="grid-2" style={{gap:10,marginBottom:10}}>
                     <div>
                       <div style={{fontSize:9,color:'var(--grn)',letterSpacing:1,textTransform:'uppercase'}}>Entradas</div>
                       <div style={{fontSize:18,fontWeight:700,color:'var(--grn)'}}>R${entradas.toLocaleString('pt-BR',{minimumFractionDigits:0})}</div>
@@ -611,16 +649,16 @@ export default function Dashboard() {
                       <div style={{fontSize:18,fontWeight:700,color:'var(--red)'}}>R${saidas.toLocaleString('pt-BR',{minimumFractionDigits:0})}</div>
                     </div>
                   </div>
-                  <div style={{display:'flex',alignItems:'flex-end',gap:4,height:50}}>
+                  <div style={{display:'flex',alignItems:'flex-end',gap:4,height:44}}>
                     {[{v:entradas,c:'var(--grn)'},{v:saidas,c:'var(--red)'}].map((b,i)=>(
                       <div key={i} style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',gap:3}}>
-                        <div style={{width:'100%',background:b.c,borderRadius:'4px 4px 0 0',height:`${Math.max(4,(b.v/maxFin)*46)}px`,opacity:.85}} />
+                        <div style={{width:'100%',background:b.c,borderRadius:'4px 4px 0 0',height:`${Math.max(4,(b.v/maxFin)*40)}px`,opacity:.85}} />
                         <div style={{fontSize:8,color:'var(--g)'}}>{i===0?'Ent':'Saí'}</div>
                       </div>
                     ))}
                   </div>
                   <div style={{marginTop:8,fontSize:11,color:saldo>=0?'var(--grn)':'var(--red)',fontWeight:600}}>
-                    Saldo: R${Math.abs(saldo).toLocaleString('pt-BR')} {saldo>=0?'positivo':'negativo'}
+                    Saldo do mês: R${Math.abs(saldo).toLocaleString('pt-BR')} {saldo>=0?'positivo':'negativo'}
                   </div>
                 </Card>
 
