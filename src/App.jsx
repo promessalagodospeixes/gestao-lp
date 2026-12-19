@@ -35,10 +35,13 @@ export default function App() {
 
   if (checking) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--bg)' }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, letterSpacing: 4, color: 'var(--cy)' }}>GESTÃO LP</div>
-          <div style={{ fontSize: 11, color: 'var(--g)', marginTop: 8, letterSpacing: 2 }}>CARREGANDO...</div>
+      <div className="splash">
+        <div className="splash-orb" style={{ width: 250, height: 250, left: '21%', top: '24%', background: 'rgba(21,148,136,.22)', animation: 'splashOrb 7s ease-in-out infinite' }} />
+        <div className="splash-orb" style={{ width: 210, height: 210, right: '19%', bottom: '22%', background: 'rgba(21,148,136,.15)', animation: 'splashOrb 9.5s ease-in-out infinite reverse' }} />
+        <div className="splash-inner">
+          <div className="splash-badge"><img src="/logo.png" alt="Promessa Lago dos Peixes" /></div>
+          <div className="splash-bar"><span /></div>
+          <div className="splash-tag">Gestão LP</div>
         </div>
       </div>
     )
