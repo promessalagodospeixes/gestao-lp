@@ -175,13 +175,16 @@ export function Modal({ id, title, onClose, children, footer, wide }) {
     if (!Modal._open) Modal._open = new Set()
     const token = {}
     const el = document.querySelector('.gestao-content')
-    if (Modal._open.size === 0 && el) { Modal._savedTop = el.scrollTop; el.style.overflow = 'hidden' }
+    // Trava via CLASSE (não mexe no estilo inline). Mexer no inline apagava o
+    // overflowY:auto que o React pôs, e o React não repunha — a página ficava
+    // sem rolar até dar refresh. Com classe, destravar devolve o scroll sempre.
+    if (Modal._open.size === 0 && el) { Modal._savedTop = el.scrollTop; el.classList.add('modal-lock') }
     Modal._open.add(token)
     return () => {
       Modal._open.delete(token)
       if (Modal._open.size === 0) {
         const top = Modal._savedTop || 0
-        document.querySelectorAll('.gestao-content').forEach(n => { n.style.overflow = '' })
+        document.querySelectorAll('.gestao-content').forEach(n => n.classList.remove('modal-lock'))
         requestAnimationFrame(() => { const c = document.querySelector('.gestao-content'); if (c) c.scrollTop = top })
       }
     }

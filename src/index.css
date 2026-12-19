@@ -61,6 +61,9 @@ html, body, #root {
   animation: loadingBar 1.2s ease-out forwards;
 }
 
+/* Trava o scroll do conteúdo enquanto há modal aberto (via classe, nunca inline) */
+.gestao-content.modal-lock { overflow: hidden !important; }
+
 /* ===== Tela de carregamento (splash) ===== */
 @keyframes splashFadeUp { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes splashFloat  { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
