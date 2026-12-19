@@ -36,10 +36,10 @@ export default function App() {
   if (checking) {
     return (
       <div className="splash">
-        <div className="splash-orb" style={{ width: 250, height: 250, left: '21%', top: '24%', background: 'rgba(21,148,136,.22)', animation: 'splashOrb 7s ease-in-out infinite' }} />
-        <div className="splash-orb" style={{ width: 210, height: 210, right: '19%', bottom: '22%', background: 'rgba(21,148,136,.15)', animation: 'splashOrb 9.5s ease-in-out infinite reverse' }} />
+        <div className="splash-orb" style={{ width: 460, height: 460, left: '-14%', top: '-16%', background: 'rgba(21,148,136,.28)', filter: 'blur(85px)', animation: 'splashOrb 7s ease-in-out infinite' }} />
+        <div className="splash-orb" style={{ width: 420, height: 420, right: '-14%', bottom: '-16%', background: 'rgba(21,148,136,.22)', filter: 'blur(85px)', animation: 'splashOrb 9.5s ease-in-out infinite reverse' }} />
         <div className="splash-inner">
-          <div className="splash-badge"><img src="/logo.png" alt="Promessa Lago dos Peixes" /></div>
+          <img className="splash-logo" src="/logo.png" alt="Promessa Lago dos Peixes" />
           <div className="splash-bar"><span /></div>
           <div className="splash-tag">Gestão LP</div>
         </div>
