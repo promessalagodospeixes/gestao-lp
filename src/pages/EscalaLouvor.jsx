@@ -162,6 +162,8 @@ export default function EscalaLouvor() {
   const [slForm, setSlForm] = useState({ id:null, data:'', culto:'Sábado Manhã', musicas:[], obs:'' })
   const [slBusca, setSlBusca] = useState('')
   const [slMusAberta, setSlMusAberta] = useState(null)   // música expandida dentro do modal de setlist
+  const [slDrag, setSlDrag] = useState(null)             // índice da música sendo arrastada no setlist
+  const [slDragOver, setSlDragOver] = useState(null)     // índice sobre o qual se está arrastando
   const [slLetraEdit, setSlLetraEdit] = useState(null)   // { id, texto } quando editando a letra ali mesmo
   const [slSalvandoLetra, setSlSalvandoLetra] = useState(false)
   const [slPrevMus, setSlPrevMus] = useState(null)       // música pré-visualizada na lista de busca (ver letra antes de marcar)
@@ -573,6 +575,16 @@ export default function EscalaLouvor() {
     if (j < 0 || j >= slForm.musicas.length) return
     const arr = [...slForm.musicas];[arr[i], arr[j]] = [arr[j], arr[i]]
     setSlForm(f => ({...f, musicas: arr}))
+  }
+  // Arrastar com o mouse/dedo: move a música da posição `de` para a posição `para`
+  const reordenaMusica = (de, para) => {
+    if (de === para || de == null || para == null) return
+    setSlForm(f => {
+      const arr = [...f.musicas]
+      const [item] = arr.splice(de, 1)
+      arr.splice(para, 0, item)
+      return {...f, musicas: arr}
+    })
   }
 
   // Músicas usadas no fim de semana ANTERIOR à data (1 a 7 dias antes)
@@ -1585,7 +1597,7 @@ export default function EscalaLouvor() {
             </div>
             {slForm.musicas.length > 0 && (
               <div style={{background:'var(--s2)',border:'1px solid var(--cy)',borderRadius:7,padding:'8px 10px',marginBottom:8}}>
-                <div style={{fontSize:9,color:'var(--cy)',letterSpacing:1,textTransform:'uppercase',marginBottom:6,fontWeight:700}}>Ordem das músicas (arraste com ↑↓)</div>
+                <div style={{fontSize:9,color:'var(--cy)',letterSpacing:1,textTransform:'uppercase',marginBottom:6,fontWeight:700}}>Ordem das músicas (arraste pra mover, ou use ↑↓)</div>
                 {slForm.musicas.map((id, i) => {
                   const m = (musicas||[]).find(x=>x.id===id)
                   if (!m) return null
@@ -1593,8 +1605,17 @@ export default function EscalaLouvor() {
                   const editando = slLetraEdit?.id===id
                   const travada = letraConfirmada(m)
                   return (
-                    <div key={id} style={{borderBottom:'1px solid var(--bd)'}}>
+                    <div key={id}
+                      onDragOver={e=>{e.preventDefault();if(slDragOver!==i)setSlDragOver(i)}}
+                      onDrop={e=>{e.preventDefault();reordenaMusica(slDrag,i);setSlDrag(null);setSlDragOver(null)}}
+                      style={{borderBottom:'1px solid var(--bd)',borderTop:slDragOver===i&&slDrag!==null&&slDrag!==i?'2px solid var(--cy)':'2px solid transparent',opacity:slDrag===i?.4:1}}>
                       <div style={{display:'flex',alignItems:'center',gap:6,padding:'4px 0'}}>
+                        <span
+                          draggable
+                          onDragStart={e=>{setSlDrag(i);e.dataTransfer.effectAllowed='move'}}
+                          onDragEnd={()=>{setSlDrag(null);setSlDragOver(null)}}
+                          title="Arraste para reordenar"
+                          style={{fontSize:13,color:'var(--g)',cursor:'grab',flexShrink:0,padding:'0 2px',touchAction:'none'}}>⠿</span>
                         <span style={{fontSize:12,fontWeight:700,color:'var(--cy)',width:22,flexShrink:0}}>{i+1}.</span>
                         <span onClick={()=>{setSlMusAberta(aberta?null:id);setSlLetraEdit(null)}} title="Ver/ajustar a letra" style={{fontSize:12,flex:1,color:'var(--tx)',cursor:'pointer',display:'flex',alignItems:'center',gap:5}}>
                           <ChevronRight size={13} style={{color:'var(--cy)',flexShrink:0,transform:aberta?'rotate(90deg)':'none',transition:'transform .15s'}} />
