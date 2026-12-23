@@ -34,12 +34,12 @@ export function statusConf(confirmacoes, nome, data, { tipo, culto } = {}) {
 // Fundo suave + cor de borda para tingir o bloco da pessoa.
 export function corConf(status) {
   if (status === 'confirmado') return { bg: 'rgba(52,179,122,.14)', bd: 'var(--grn)' }
-  if (status === 'nao_pode') return { bg: 'rgba(239,91,91,.14)', bd: 'var(--red)' }
+  if (status === 'nao_pode') return { bg: 'rgba(220,38,38,.28)', bd: '#dc2626' }
   if (status === 'pendente') return { bg: 'rgba(216,162,74,.14)', bd: 'var(--yel)' }
   return null
 }
 
-const CORES = { confirmado: 'var(--grn)', nao_pode: 'var(--red)', pendente: 'var(--yel)' }
+const CORES = { confirmado: 'var(--grn)', nao_pode: '#dc2626', pendente: 'var(--yel)' }
 const TITULOS = { confirmado: 'Confirmou presença', nao_pode: 'Avisou que NÃO vai poder', pendente: 'Ainda não respondeu' }
 
 export default function ConfDot({ nome, data, tipo, culto }) {
@@ -55,8 +55,9 @@ export default function ConfDot({ nome, data, tipo, culto }) {
 
   return (
     <span title={titulo} style={{
-      display: 'inline-block', width: 9, height: 9, borderRadius: 99, flexShrink: 0, verticalAlign: 'middle',
+      display: 'inline-block', width: 11, height: 11, borderRadius: 99, flexShrink: 0, verticalAlign: 'middle',
       background: CORES[st], border: `2px solid ${CORES[st]}`,
+      boxShadow: st === 'nao_pode' ? '0 0 0 2px rgba(220,38,38,.25)' : 'none',
     }} />
   )
 }

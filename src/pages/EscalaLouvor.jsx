@@ -34,7 +34,9 @@ const normInst = (val) => {
   return [mk(null), mk(null)]
 }
 
-function MsgGrupoModal({ esc, mes, ano, membros, musicas, setlists, cultosEspeciais, ordem, unicos, copiado, setCopiado, onClose }) {
+function MsgGrupoModal({ esc, mes, ano, membros, musicas, setlists, cultosEspeciais, confirmacoes, ordem, unicos, copiado, setCopiado, onClose }) {
+  // Quem avisou que NÃO vai poder (bolinha vermelha) sai da mensagem do grupo.
+  const recusou = (nome, c) => statusConf(confirmacoes, nome, c.data, { tipo: c.tipo }) === 'nao_pode'
   const [escopo, setEscopo] = useState('fds')   // 'mes' | 'fds' | 'dia'
   const [diaSlot, setDiaSlot] = useState('')
   const [secao, setSecao] = useState('completo') // 'completo' | 'vocal' | 'instrumental'
@@ -62,7 +64,7 @@ function MsgGrupoModal({ esc, mes, ano, membros, musicas, setlists, cultosEspeci
     const sl = (setlists||[]).find(s => s.data === c.data.toISOString().slice(0,10) && s.culto === cultoNome)
     const slMusicas = sl ? (sl.musicas||[]).map(id => (musicas||[]).find(m => m.id === id)).filter(Boolean) : []
 
-    const vocal = [1,2,3,4,5,6].map(n => esc[`${slot}-v${n}`]).filter(Boolean).map(nome => ({
+    const vocal = [1,2,3,4,5,6].map(n => esc[`${slot}-v${n}`]).filter(Boolean).filter(nome => !recusou(nome, c)).map(nome => ({
       disp: nomeDisp(nome, membros),
       solos: vocalSolos[nome],
     }))
@@ -74,7 +76,7 @@ function MsgGrupoModal({ esc, mes, ano, membros, musicas, setlists, cultosEspeci
       // Vaga única: só a 1ª pessoa
       const ehUnico = (unicos||[]).includes(papel) || papel === 'Fundo de Pregação'
       const arr = ehUnico ? normInst(inst[papel]).slice(0,1) : normInst(inst[papel])
-      const pessoas = arr.filter(x => x.nome).map(x => ({
+      const pessoas = arr.filter(x => x.nome && !recusou(x.nome, c)).map(x => ({
         disp: nomeDisp(x.nome, membros),
         louvores: x.louvores || [],
         papel,
@@ -1185,7 +1187,8 @@ export default function EscalaLouvor() {
         <SeloEnvio tipo="louvor" periodo={`${ano}-${mes + 1}`} />
         <BtnGroup>
           <Btn size="sm" onClick={salvar} disabled={saving}>{saving?'Salvando...':'Salvar Mês'}</Btn>
-          <Btn variant="wa" size="sm" onClick={()=>setModalWA(true)}><MessageCircle size={14}/> Enviar Escala</Btn>
+          <Btn variant="wa" size="sm" onClick={()=>setModalWA(true)}><Mail size={14}/> Enviar Escala</Btn>
+          <Btn variant="wa" size="sm" onClick={()=>{setCopiado(false);setModalGrupo(true)}}><Users size={14}/> Msg do Grupo</Btn>
           {(() => {
             const cultosMes = getCultosOrdenados(mes,ano,cultosEspeciais)
             const mesTodoFechado = cultosMes.length>0 && cultosMes.every(c=>esc[`${c.tipo}-${c.idx}`]?.fechado)
@@ -1199,7 +1202,6 @@ export default function EscalaLouvor() {
                   ? { label: fechandoMes?'...':'Reabrir Mês', icon:<Unlock size={15}/>, onClick:()=>fecharOuReabrirMes(false), disabled:fechandoMes }
                   : { label: fechandoMes?'...':'Fechar Mês', icon:<Lock size={15}/>, onClick:()=>fecharOuReabrirMes(true), disabled:fechandoMes }),
                 { label:'Mapa Geral', icon:<Map size={15}/>, onClick:()=>setModalMapa(true) },
-                { label:'Mensagem p/ Grupo', icon:<Users size={15}/>, onClick:()=>{setCopiado(false);setModalGrupo(true)} },
                 { label:'Relatórios', icon:<FileDown size={15}/>, onClick:()=>setModalRel(true) },
               ]} />
             )
@@ -1408,7 +1410,7 @@ export default function EscalaLouvor() {
       )}
 
       {/* Modal Mensagem para Grupo */}
-      {modalGrupo&&<MsgGrupoModal esc={esc} mes={mes} ano={ano} membros={membros} musicas={musicas} setlists={setlists} cultosEspeciais={cultosEspeciais} ordem={instsAll} unicos={instsTecnica} copiado={copiado} setCopiado={setCopiado} onClose={()=>setModalGrupo(false)} />}
+      {modalGrupo&&<MsgGrupoModal esc={esc} mes={mes} ano={ano} membros={membros} musicas={musicas} setlists={setlists} cultosEspeciais={cultosEspeciais} confirmacoes={confirmacoes} ordem={instsAll} unicos={instsTecnica} copiado={copiado} setCopiado={setCopiado} onClose={()=>setModalGrupo(false)} />}
 
       {/* Modal confirmação Louvor */}
       {modalConfLv && (
