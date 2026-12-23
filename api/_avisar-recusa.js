@@ -26,6 +26,64 @@ const arr = (x) => {
 }
 const esc = (s) => String(s == null ? '' : s).replace(/[<>&]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m]))
 
+// objeto/array que pode vir como string JSON
+const obj = (x) => {
+  if (!x) return {}
+  if (typeof x === 'object') return x
+  try { return JSON.parse(x) || {} } catch { return {} }
+}
+
+// Descobre em QUAIS funções a pessoa estava escalada naquele culto (louvor,
+// culto e pregação), para a liderança já saber o que precisa cobrir.
+async function funcoesDe(nome, data, culto) {
+  const out = []
+  try {
+    const d = new Date(String(data).slice(0, 10) + 'T12:00:00Z')
+    const dow = d.getUTCDay() // 0 dom ... 6 sab
+    const tipo = dow === 6 ? 'sab' : dow === 0 ? 'dom' : null
+    if (!tipo) return out
+    // índice da ocorrência do dia da semana no mês (0 = 1º sábado/domingo)
+    let idx = 0
+    for (let x = 1; x < d.getUTCDate(); x++) {
+      if (new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), x)).getUTCDay() === dow) idx++
+    }
+    const slot = `${tipo}-${idx}`
+    const ano = String(data).slice(0, 4)
+    const mesN = parseInt(String(data).slice(5, 7), 10)
+
+    const dataDia = String(data).slice(0, 10)
+    const [lvArr, escArr, pregAll] = await Promise.all([
+      lista(`escalas_lv?ano=eq.${ano}&mes=eq.${mesN}&slot=eq.${slot}&select=vocal,instrumental`),
+      lista(`escalas?ano=eq.${ano}&mes=eq.${mesN}&slot=eq.${slot}&select=dir,voc,mor,por,ord`),
+      lista(`escala_preg?culto=eq.${encodeURIComponent(culto)}&select=data,pregador`),
+    ])
+    const pregArr = pregAll.filter((p) => String(p.data).slice(0, 10) === dataDia)
+
+    // Louvor — vocal
+    const lv = lvArr[0] || {}
+    const vocal = obj(lv.vocal)
+    if (Object.values(vocal).some((v) => v === nome)) out.push('Vocal (louvor)')
+    // Louvor — instrumental/técnica (cada papel)
+    const inst = obj(lv.instrumental)
+    Object.keys(inst).forEach((papel) => {
+      const pessoas = Array.isArray(inst[papel]) ? inst[papel] : []
+      if (pessoas.some((p) => p && p.nome === nome)) out.push(papel)
+    })
+    // Escala do culto
+    const e = escArr[0] || {}
+    if (e.dir === nome) out.push('Direção do culto')
+    if (e.voc === nome) out.push('Vocal do culto')
+    if (e.mor === nome) out.push('Mordomia')
+    if (e.por === nome) out.push('Portaria')
+    if (e.ord === nome) out.push('Ordenança')
+    // Pregação
+    if ((pregArr[0] || {}).pregador === nome) out.push('Pregação')
+  } catch (err) {
+    console.error('funcoesDe falhou:', err?.message)
+  }
+  return [...new Set(out)]
+}
+
 export async function avisarRecusa({ data, culto, nome, motivo }) {
   try {
     const token = process.env.RESEND_API_KEY
@@ -68,11 +126,19 @@ export async function avisarRecusa({ data, culto, nome, motivo }) {
     const primeiro = String(nome).split(' ')[0]
     const quando = `${culto} · ${String(data).split('-').reverse().join('/')}`
     const assunto = `⚠ ${primeiro} não poderá — ${quando}`
+    const funcs = await funcoesDe(nome, data, culto)
+    const funcTxt = funcs.length
+      ? `<p style="font-size:14px;color:#333;line-height:1.6;background:#fff6ec;border-left:3px solid #e0922f;padding:8px 12px;margin:10px 0">
+           ${funcs.length > 1 ? 'Funções que ficam descobertas' : 'Função que fica descoberta'}:<br>
+           ${funcs.map((f) => `<strong>• ${esc(f)}</strong>`).join('<br>')}
+         </p>`
+      : `<p style="font-size:13px;color:#888;margin:10px 0">Não identifiquei a função dela nesse culto (pode já ter sido removida da escala).</p>`
     const corpo = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:22px">
       <h2 style="color:#b23b3b;font-size:17px;margin:0 0 10px">Recusa de presença na escala</h2>
       <p style="font-size:14px;color:#333;line-height:1.6"><strong>${esc(nome)}</strong> avisou que <strong>não poderá</strong> estar no <strong>${esc(quando)}</strong>.</p>
+      ${funcTxt}
       ${motivo ? `<p style="font-size:14px;color:#333;line-height:1.6;background:#faf3f3;border-left:3px solid #d99;padding:8px 12px">Motivo: <em>${esc(motivo)}</em></p>` : `<p style="font-size:13px;color:#888">Sem motivo informado.</p>`}
-      <p style="font-size:13px;color:#555;line-height:1.6">Vale a pena já organizar quem cobre essa função.</p>
+      <p style="font-size:13px;color:#555;line-height:1.6">Vale a pena já organizar quem cobre ${funcs.length > 1 ? 'essas funções' : 'essa função'}.</p>
       <p style="font-size:12px;color:#999;margin-top:18px">Aviso automático — Gestão LP · Promessa Lago dos Peixes</p>
     </div>`
 
