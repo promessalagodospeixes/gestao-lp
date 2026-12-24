@@ -392,7 +392,7 @@ export default function EscalaCulto() {
             <div style={{fontSize:9,fontWeight:700,color:'var(--cy)',letterSpacing:1,textTransform:'uppercase',width:90,flexShrink:0}}>Pregador</div>
             <div style={{fontSize:12,color:preg?'var(--w)':'var(--g)',fontWeight:preg?600:400,flex:1}}>{preg?nomeDisp(preg.pregador,membros):'Não definido'}</div>
             {preg && <ConfDot nome={preg.pregador} data={data} tipo={tipo} />}
-            {preg && <ContatoRapido nome={preg.pregador} />}
+            {preg && <ContatoRapido nome={preg.pregador} onEmail={({nome,email})=>enviarEmailIndividual({nome,email,fns:[`${fmtBR(data)} ${tipo==='sab'?'Sáb':'Dom'} — Pregação`]}, 'dia')} />}
             {isPastor(user) && <span style={{fontSize:9,color:'var(--g)'}}>gerenciar em Pregação</span>}
           </div>
           )})()}
@@ -442,7 +442,7 @@ export default function EscalaCulto() {
                       {Sel({slot, fn:f.k, opts, val:s[f.k]})}
                       {isPregando && <span style={{fontSize:9,color:'var(--red)',fontWeight:700,flexShrink:0}}>⚠ PREGA</span>}
                       <ConfDot nome={s[f.k]} data={data} tipo={tipo} />
-                      <ContatoRapido nome={s[f.k]} />
+                      <ContatoRapido nome={s[f.k]} onEmail={({nome,email})=>enviarEmailIndividual({nome,email,fns:[`${fmtBR(data)} ${tipo==='sab'?'Sáb':'Dom'} — ${f.l}`]}, 'dia')} />
                     </>
                 }
               </div>
