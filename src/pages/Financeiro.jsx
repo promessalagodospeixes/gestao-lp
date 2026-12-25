@@ -777,8 +777,8 @@ export default function Financeiro() {
           ['Saídas (TD)', fmt(r.totalSaidas), 'var(--red)', 'desp'],
           ['Enviado região', fmt(r.depositado), 'var(--cy)', 'remessa'],
           ['Remessa a enviar', fmt(r.faltaRemeter), r.faltaRemeter > 0.005 ? 'var(--yel)' : 'var(--grn)', 'remessa'],
-          ['Caixa local — saldo', fmt(r.saldoCaixa), 'var(--cy)', 'caixa', `Acumulado até ${MESES[mes]}`],
           ['Caixa local — no mês', ((r.entraNoCaixa - r.baixa) >= 0 ? '+' : '') + fmt(r.entraNoCaixa - r.baixa), (r.entraNoCaixa - r.baixa) >= 0 ? 'var(--grn)' : 'var(--red)', 'caixa', `Entrou ${fmt(r.entraNoCaixa)} · saiu ${fmt(r.baixa)}`],
+          ['Caixa local — saldo', fmt(r.saldoCaixa), 'var(--cy)', 'caixa', `Acumulado até ${MESES[mes]}`],
         ].map(([l, v, c, destino, sub]) => (
           <div key={l} onClick={() => destino && setAba(destino)} title={destino ? `Abrir ${l}` : undefined}
             style={{ background: aba === destino ? 'var(--s2)' : 'var(--s1)', border: `1px solid ${aba === destino ? 'var(--cy)' : 'var(--bd)'}`, borderRadius: 10, padding: 12, textAlign: 'center', cursor: destino ? 'pointer' : 'default' }}>
