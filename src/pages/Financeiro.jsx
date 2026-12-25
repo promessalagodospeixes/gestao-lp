@@ -153,6 +153,11 @@ export default function Financeiro() {
   const [depositos, setDepositos] = useState([])
   const [notas, setNotas] = useState([])          // notas fiscais (chave/foto) do mês
   const [mesInfo, setMesInfo] = useState(null)
+  // Dados do histórico inteiro, só para encadear o saldo do caixa local
+  // corretamente mesmo quando há meses no caminho que ainda não foram fechados.
+  const [finMesesTudo, setFinMesesTudo] = useState([])
+  const [contribTudo, setContribTudo] = useState([])
+  const [despTudo, setDespTudo] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [modal, setModal] = useState(null)      // 'receb' | 'desp' | 'remessa'
   const [editando, setEditando] = useState(null) // id do registro em edição (null = novo)
@@ -349,12 +354,41 @@ export default function Financeiro() {
 
   const chM = (d) => { let m = mes + d, a = ano; if (m > 11) { m = 0; a++ } if (m < 0) { m = 11; a-- } setMes(m); setAno(a) }
 
+  // Carrega o histórico inteiro uma vez (leve), só para o encadeamento do saldo.
+  useEffect(() => {
+    if (!contas.length) return
+    let vivo = true
+    Promise.all([dbGet('fin_meses'), dbGet('fin_contribuicoes'), dbGet('fin_despesas')])
+      .then(([m, c, d]) => { if (vivo) { setFinMesesTudo(m || []); setContribTudo(c || []); setDespTudo(d || []) } })
+      .catch(() => {})
+    return () => { vivo = false }
+  }, [contas])
+
   // Saldo do caixa local no início do mês. Prioridade:
   // 1) o que já ficou gravado neste mês (mês antigo/importado ou já assinado);
-  // 2) senão, o saldo que fechou o mês anterior — puxado automaticamente.
-  const saldoAnterior = mesInfo?.saldo_caixa_anterior != null
-    ? Number(mesInfo.saldo_caixa_anterior)
-    : (saldoHerdado || 0)
+  // 2) senão, encadeia a partir do ÚLTIMO mês com saldo gravado e rola para frente
+  //    todos os meses seguintes que já têm lançamento — mesmo os que não foram
+  //    "fechados" ainda. Assim o saldo nunca "zera" quando falta fechar um mês.
+  const refYmd = (v) => String(v).slice(0, 10)
+  const addMesRef = (refStr, n) => { const [y, m] = refStr.split('-').map(Number); const d = new Date(y, (m - 1) + n, 1); return refDoMes(d.getFullYear(), d.getMonth()) }
+  const saldoAnterior = useMemo(() => {
+    if (mesInfo?.saldo_caixa_anterior != null) return Number(mesInfo.saldo_caixa_anterior)
+    const comSaldo = (finMesesTudo || [])
+      .filter(m => m.saldo_caixa_anterior != null && refYmd(m.ref) <= ref)
+      .sort((a, b) => refYmd(a.ref).localeCompare(refYmd(b.ref)))
+    if (!comSaldo.length) return saldoHerdado || 0
+    const anchor = comSaldo[comSaldo.length - 1]
+    const mesMap = {}; (finMesesTudo || []).forEach(m => { mesMap[refYmd(m.ref)] = m })
+    let saldo = Number(anchor.saldo_caixa_anterior) || 0
+    let cur = refYmd(anchor.ref)
+    while (cur < ref) {
+      const cc = (contribTudo || []).filter(x => refYmd(x.mes_ref) === cur)
+      const dd = (despTudo || []).filter(x => refYmd(x.mes_ref) === cur)
+      saldo = fecharMes({ contas, contribuicoes: cc, despesas: dd, depositos: [], saldoAnterior: saldo, historico: mesMap[cur]?.historico || false }).saldoCaixa
+      cur = addMesRef(cur, 1)
+    }
+    return saldo
+  }, [mesInfo, finMesesTudo, contribTudo, despTudo, ref, contas, saldoHerdado])
 
   const r = useMemo(
     () => fecharMes({ contas, contribuicoes: contrib, despesas, depositos, saldoAnterior, historico }),
@@ -743,12 +777,14 @@ export default function Financeiro() {
           ['Saídas (TD)', fmt(r.totalSaidas), 'var(--red)', 'desp'],
           ['Enviado região', fmt(r.depositado), 'var(--cy)', 'remessa'],
           ['Remessa a enviar', fmt(r.faltaRemeter), r.faltaRemeter > 0.005 ? 'var(--yel)' : 'var(--grn)', 'remessa'],
-          ['Caixa local', fmt(r.saldoCaixa), 'var(--w)', 'caixa'],
-        ].map(([l, v, c, destino]) => (
+          ['Caixa local — saldo', fmt(r.saldoCaixa), 'var(--cy)', 'caixa', `Acumulado até ${MESES[mes]}`],
+          ['Caixa local — no mês', ((r.entraNoCaixa - r.baixa) >= 0 ? '+' : '') + fmt(r.entraNoCaixa - r.baixa), (r.entraNoCaixa - r.baixa) >= 0 ? 'var(--grn)' : 'var(--red)', 'caixa', `Entrou ${fmt(r.entraNoCaixa)} · saiu ${fmt(r.baixa)}`],
+        ].map(([l, v, c, destino, sub]) => (
           <div key={l} onClick={() => destino && setAba(destino)} title={destino ? `Abrir ${l}` : undefined}
             style={{ background: aba === destino ? 'var(--s2)' : 'var(--s1)', border: `1px solid ${aba === destino ? 'var(--cy)' : 'var(--bd)'}`, borderRadius: 10, padding: 12, textAlign: 'center', cursor: destino ? 'pointer' : 'default' }}>
             <div style={{ fontSize: 8.5, color: 'var(--g)', letterSpacing: 1.5, textTransform: 'uppercase' }}>{l}</div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, color: c, marginTop: 3 }}>{v}</div>
+            {sub && <div style={{ fontSize: 8.5, color: 'var(--g)', marginTop: 3, lineHeight: 1.3 }}>{sub}</div>}
           </div>
         ))}
       </div>
