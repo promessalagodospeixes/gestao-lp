@@ -1,5 +1,5 @@
 // Login do sistema. A senha nunca sai daqui e o banco não é mais tocado pelo navegador.
-import { banco, temChave, gerarHash, conferirHash, criarToken, lerToken, soDigitos } from './_auth.js'
+import { banco, temChave, gerarHash, conferirHash, criarToken, lerToken, soDigitos, MAX_ERROS_SENHA, chaveBloqueio, errosDeSenha, liberarBloqueio } from './_auth.js'
 import { enviarEmail } from './_resend.js'
 
 const BASE_URL = 'https://gestao.promessalagodospeixes.com.br'
@@ -109,6 +109,7 @@ export default async function handler(req, res) {
       method: 'PATCH', body: JSON.stringify({ senha_hash: gerarHash(senhaNova), trocar_senha: false, senha: null }),
     })
     if (!r.ok) return res.status(500).json({ erro: 'Não foi possível salvar a nova senha.' })
+    await liberarBloqueio(chaveBloqueio(tabela, dados.id)) // senha nova: destrava o acesso
     return res.status(200).json({ ok: true })
   }
 
@@ -119,13 +120,8 @@ export default async function handler(req, res) {
   const alvo = String(login).trim()
   const digitos = soDigitos(alvo)
 
-  // Trava contra tentativa em massa: 8 erros do mesmo login em 15 min
   const desde = new Date(Date.now() - 15 * 60 * 1000).toISOString()
-  const recentes = await lista('login_tentativas', `login=eq.${encodeURIComponent(alvo)}&sucesso=is.false&created_at=gte.${desde}&select=id`)
-  if (recentes.length >= 8) {
-    return res.status(429).json({ erro: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' })
-  }
-  // E também pela origem: quem fica testando a mesma senha em vários logins
+  // Trava pela origem: quem fica testando a mesma senha em vários logins
   // diferentes (um erro por login) não era barrado pela trava acima.
   if (ip) {
     const doIp = await lista('login_tentativas', `ip=eq.${encodeURIComponent(ip)}&sucesso=is.false&created_at=gte.${desde}&select=id`)
@@ -150,10 +146,21 @@ export default async function handler(req, res) {
     pessoa = membros.find(casa)
     tabela = 'membros'
   }
-  if (!pessoa) {
-    await registrar(alvo, false, ip)
-    return res.status(401).json({ erro: 'Login ou senha inválidos.' })
+  // 3 erros seguidos bloqueiam o acesso. A conta é por pessoa (não importa se
+  // ela digitou telefone, CPF ou e-mail). Para um login que não existe a conta
+  // é pelo texto digitado, com a mesma resposta — assim não dá para descobrir
+  // quem tem cadastro.
+  const chave = pessoa ? chaveBloqueio(tabela, pessoa.id) : `x:${digitos || alvo.toLowerCase()}`
+  const BLOQUEADO = 'Acesso bloqueado depois de 3 tentativas erradas. Toque em "Esqueci minha senha" para receber um link no seu e-mail. Se não tiver e-mail cadastrado, fale com o secretário da igreja.'
+  const errosAntes = await errosDeSenha(chave)
+  if (errosAntes >= MAX_ERROS_SENHA) return res.status(423).json({ erro: BLOQUEADO, bloqueado: true })
+  const errou = async () => {
+    await registrar(chave, false, ip)
+    const restam = MAX_ERROS_SENHA - (errosAntes + 1)
+    if (restam <= 0) return res.status(423).json({ erro: BLOQUEADO, bloqueado: true })
+    return res.status(401).json({ erro: `Login ou senha incorretos. Você ainda tem ${restam} tentativa${restam > 1 ? 's' : ''} antes de bloquear.` })
   }
+  if (!pessoa) return errou()
 
   // Confere a senha: hash novo, senha antiga em texto, ou a padrão 123456
   let ok = false
@@ -165,10 +172,8 @@ export default async function handler(req, res) {
     ok = String(senha) === String(antiga)
     precisaTrocar = true // ainda está com senha fraca/padrão
   }
-  if (!ok) {
-    await registrar(alvo, false, ip)
-    return res.status(401).json({ erro: 'Login ou senha inválidos.' })
-  }
+  if (!ok) return errou()
+  if (errosAntes > 0) await liberarBloqueio(chave) // acertou: zera a contagem
 
   // Acesso encerrado: quem foi inativado não entra mais no sistema.
   if (pessoa.ativo === false) {

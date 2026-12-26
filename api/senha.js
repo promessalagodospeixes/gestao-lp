@@ -1,6 +1,6 @@
 // Troca de senha. A pessoa autenticada muda a própria senha;
 // pastor e secretário podem redefinir a de outra pessoa.
-import { banco, temChave, gerarHash, conferirHash, sessaoConferida, senhaPendente } from './_auth.js'
+import { banco, temChave, gerarHash, conferirHash, sessaoConferida, senhaPendente, chaveBloqueio, liberarBloqueio } from './_auth.js'
 
 const MIN = 6
 
@@ -12,6 +12,32 @@ export default async function handler(req, res) {
   if (!sessao) return res.status(401).json({ erro: 'Sessão expirada. Entre de novo.' })
 
   const { senhaAtual, senhaNova, alvoId, alvoTabela } = req.body || {}
+
+  // ── Pastor/secretário devolve alguém para a senha padrão ──
+  // Para quem esqueceu a senha e não tem e-mail: volta para 123456, destrava o
+  // acesso e a pessoa é obrigada a criar a própria senha ao entrar.
+  if (req.body?.acao === 'resetar') {
+    if (!['pastor', 'secretario'].includes(sessao.perfil)) return res.status(403).json({ erro: 'Só o pastor ou o secretário redefinem a senha de alguém.' })
+    if (!alvoId) return res.status(400).json({ erro: 'Faltou dizer de quem.' })
+    const tab = alvoTabela === 'usuarios' ? 'usuarios' : 'membros'
+    const idAlvo = encodeURIComponent(alvoId)
+    const ra = await banco(`${tab}?id=eq.${idAlvo}&select=nome${tab === 'usuarios' ? ',perfil' : ''}`)
+    const alvo = ra.ok ? (await ra.json())[0] : null
+    if (!alvo) return res.status(404).json({ erro: 'Cadastro não encontrado.' })
+    if (sessao.perfil !== 'pastor') {
+      let ehPastor = alvo.perfil === 'pastor'
+      if (!ehPastor) {
+        const rl = await banco(`lideranca?membro_nome=eq.${encodeURIComponent(alvo.nome || '')}&select=cargo`)
+        const cargos = rl.ok ? await rl.json() : []
+        ehPastor = cargos.some((l) => /pastor/i.test(Array.isArray(l.cargo) ? l.cargo.join(' ') : String(l.cargo || '')))
+      }
+      if (ehPastor) return res.status(403).json({ erro: 'Só o pastor redefine a própria senha.' })
+    }
+    const rr = await banco(`${tab}?id=eq.${idAlvo}`, { method: 'PATCH', body: JSON.stringify({ senha_hash: null, senha: null, trocar_senha: true }) })
+    if (!rr.ok) return res.status(500).json({ erro: 'Não foi possível redefinir.' })
+    await liberarBloqueio(chaveBloqueio(tab, alvoId))
+    return res.status(200).json({ ok: true })
+  }
   if (!senhaNova || String(senhaNova).length < MIN) {
     return res.status(400).json({ erro: `A senha precisa ter pelo menos ${MIN} caracteres.` })
   }
@@ -64,5 +90,7 @@ export default async function handler(req, res) {
     body: JSON.stringify({ senha_hash: gerarHash(senhaNova), trocar_senha: false, senha: null }),
   })
   if (!r.ok) return res.status(500).json({ erro: 'Não foi possível salvar a nova senha.' })
+  // senha nova (trocada pela pessoa ou redefinida pela liderança): destrava o acesso
+  await liberarBloqueio(chaveBloqueio(tabela, redefinindoOutro ? alvoId : sessao.id))
   return res.status(200).json({ ok: true })
 }

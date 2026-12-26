@@ -6,7 +6,7 @@ import { isAdmin, normalizar, toUpperName, primeiroUltimo, fmtBR, cpfValido, cpf
 import { podeExcluirOuSolicitar } from '../lib/solicitacoes.js'
 import { SecHeader, Btn, Modal, FormGrid, FG, Tag, Empty } from '../components/UI.jsx'
 import MunicipiosDatalist from '../components/Municipios.jsx'
-import { Plus, Pencil, Trash2, ChevronRight, Link2, Check, Send, MoreVertical, Copy, XCircle } from 'lucide-react'
+import { Plus, Pencil, Trash2, ChevronRight, Link2, Check, Send, MoreVertical, Copy, XCircle, KeyRound } from 'lucide-react'
 
 const BASE = 'https://gestao.promessalagodospeixes.com.br'
 const LINK_FICHA = BASE + '/ficha'
@@ -112,6 +112,23 @@ export default function Membros() {
   }
 
   // Gera um link NOVO de propósito (o antigo deixa de valer na hora)
+  // Esqueceu a senha e não tem e-mail: volta para a senha padrão e destrava.
+  const redefinirSenha = async (m) => {
+    setMenu(null)
+    if (!window.confirm(`Redefinir a senha de ${primeiroUltimo(m.nome)}?
+
+A senha volta a ser 123456 e o acesso é desbloqueado. Ao entrar, a pessoa é obrigada a criar uma senha nova.`)) return
+    try {
+      const r = await fetch('/api/senha', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ acao: 'resetar', alvoId: m.id, alvoTabela: 'membros' }),
+      })
+      const d = await r.json().catch(() => ({}))
+      dispatch({ type: 'TOAST', value: r.ok ? `🔑 Senha de ${primeiroUltimo(m.nome)} voltou para 123456.` : '⚠ ' + (d.erro || 'Não foi possível.') })
+    } catch { dispatch({ type: 'TOAST', value: '⚠ Erro de conexão.' }) }
+  }
+
   const novoLinkPessoal = async (m) => {
     setMenu(null)
     if (!window.confirm(`Gerar um link novo para ${primeiroUltimo(m.nome)}?
@@ -463,6 +480,10 @@ O link que já foi enviado deixa de funcionar.`)) return
                           </button>
                           <button style={{ ...estMenu.item, color: 'var(--red)' }} onClick={() => novoLinkPessoal(m)}>
                             <XCircle size={13} /> Gerar link novo
+                          </button>
+                          <div style={estMenu.cabeca}>Acesso ao sistema</div>
+                          <button style={estMenu.item} onClick={() => redefinirSenha(m)}>
+                            <KeyRound size={13} /> Redefinir senha
                           </button>
                         </div>
                       </>

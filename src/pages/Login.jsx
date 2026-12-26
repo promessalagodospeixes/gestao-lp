@@ -31,6 +31,7 @@ export default function Login() {
   const [senha, setSenha] = useState('')
   const [senha2, setSenha2] = useState('')
   const [erro, setErro] = useState(false)
+  const [bloqueado, setBloqueado] = useState(false)
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -44,7 +45,7 @@ export default function Login() {
     try {
       await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'esqueci', login: login.trim() }) })
     } catch (e) { /* ignora: resposta é sempre genérica */ }
-    setMsg('Se houver um cadastro com esse dado e um e-mail, enviamos um link para redefinir a senha. Verifique sua caixa de entrada (e o spam).')
+    setMsg('Pronto! Se o seu cadastro tem e-mail, o link para criar a nova senha chega em instantes — olhe a caixa de entrada e o spam. Não chegou? Fale com o secretário da igreja.')
     setLoading(false)
   }
 
@@ -70,13 +71,14 @@ export default function Login() {
     if (!login || !senha) return
     setLoading(true)
     setErro(false)
+    setBloqueado(false)
     try {
       const r = await fetch('/api/login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ login: login.trim(), senha }),
       })
       const resp = await r.json().catch(() => ({}))
-      if (!r.ok || !resp.usuario) { setErro(resp.erro || true); setLoading(false); return }
+      if (!r.ok || !resp.usuario) { if (resp.bloqueado) setBloqueado(true); else setErro(resp.erro || true); setLoading(false); return }
       const data = resp.usuario
       setToken(resp.token)
       localStorage.setItem('gestao-lp-user', JSON.stringify(data))
@@ -120,9 +122,9 @@ export default function Login() {
         <form style={styles.box} onSubmit={pedirReset}>
           <img src="/logo.png" alt="Promessa Lago dos Peixes" style={{width:220,marginBottom:8,borderRadius:8}} />
           <div style={{fontSize:14,fontWeight:700,color:'var(--w)',marginBottom:4}}>Esqueci minha senha</div>
-          <div style={{...styles.hint,marginBottom:14}}>Digite seu CPF, telefone ou e-mail. Enviaremos um link de redefinição para o e-mail cadastrado.</div>
+          <div style={{...styles.hint,marginBottom:14}}>Digite seu CPF, telefone ou e-mail. Enviamos um link para o e-mail do seu cadastro, e por ele você cria uma senha nova.<br />Não tem e-mail cadastrado? Fale com o secretário da igreja.</div>
           <input style={styles.input} type="text" placeholder="CPF, telefone ou e-mail" value={login} onChange={e=>setLogin(e.target.value)} autoComplete="username" />
-          {msg && <div style={{...styles.hint,color:'var(--grn)',marginBottom:10}}>{msg}</div>}
+          {msg && <div style={styles.ok}>{msg}</div>}
           <button style={styles.btn} type="submit" disabled={loading}>{loading ? 'Enviando...' : 'Enviar link'}</button>
           <button type="button" onClick={()=>{setModo('login');setMsg('');setErro(false)}} style={styles.link}>Voltar ao login</button>
         </form>
@@ -152,7 +154,15 @@ export default function Login() {
           autoComplete="current-password"
         />
         {erro && <div style={styles.erro}>{typeof erro === 'string' ? erro : 'CPF, telefone, e-mail ou senha incorretos.'}</div>}
-        {msg && <div style={{...styles.hint,color:'var(--grn)',marginBottom:10}}>{msg}</div>}
+        {bloqueado && (
+          <div style={styles.bloq}>
+            <div style={{ fontWeight: 800, marginBottom: 4 }}>🔒 Acesso bloqueado</div>
+            Foram 3 tentativas com a senha errada. Para voltar a entrar:
+            <button type="button" onClick={()=>{setModo('esqueci');setErro(false);setMsg('');setBloqueado(false)}} style={{ ...styles.btn, margin: '10px 0 8px' }}>Esqueci minha senha</button>
+            <div style={{ fontSize: 11.5 }}>Não tem e-mail cadastrado? Fale com o secretário da igreja.</div>
+          </div>
+        )}
+        {msg && <div style={styles.ok}>{msg}</div>}
         <button style={styles.btn} type="submit" disabled={loading}>
           {loading ? 'Entrando...' : 'Entrar'}
         </button>
@@ -164,12 +174,14 @@ export default function Login() {
 
 const styles = {
   wrap: { display:'flex', alignItems:'center', justifyContent:'center', height:'100vh', background:'var(--bg)' },
-  box: { background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:16, padding:'36px 32px', width:320, textAlign:'center', boxShadow:'0 10px 40px rgba(0,0,0,.35)' },
+  box: { background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:20, padding:'34px 28px', width:340, maxWidth:'calc(100vw - 28px)', textAlign:'center', boxShadow:'var(--sh-2)' },
   logo: { fontFamily:'var(--font-display)', fontSize:36, color:'var(--w)', letterSpacing:4, lineHeight:1 },
   sub: { fontSize:9, color:'var(--cy)', letterSpacing:3, textTransform:'uppercase', marginBottom:28, marginTop:4 },
   input: { display:'block', width:'100%', background:'var(--s2)', border:'1px solid var(--bd)', borderRadius:12, padding:'11px 14px', color:'var(--w)', fontSize:13, marginBottom:10, outline:'none', fontFamily:'inherit', boxSizing:'border-box' },
-  erro: { color:'var(--red)', fontSize:12, marginBottom:10 },
-  btn: { background:'var(--cy)', color:'#000', border:'none', borderRadius:12, padding:11, fontSize:13, fontWeight:700, cursor:'pointer', width:'100%', letterSpacing:'-.01em', fontFamily:'inherit', marginBottom:14 },
-  hint: { fontSize:10, color:'var(--g)', lineHeight:1.5 },
-  link: { background:'none', border:'none', color:'var(--cy)', fontSize:12, cursor:'pointer', fontFamily:'inherit', textDecoration:'underline', padding:'4px 0', marginTop:2 },
+  erro: { color:'var(--red)', fontSize:12.5, marginBottom:10, lineHeight:1.45 },
+  ok: { color:'var(--grn)', background:'rgba(30,135,93,.08)', border:'1px solid rgba(30,135,93,.25)', borderRadius:12, padding:'10px 12px', fontSize:12.5, lineHeight:1.5, marginBottom:12, textAlign:'left' },
+  bloq: { color:'var(--tx)', background:'rgba(214,69,69,.07)', border:'1px solid rgba(214,69,69,.3)', borderRadius:14, padding:'12px 14px', fontSize:12.5, lineHeight:1.5, marginBottom:12 },
+  btn: { background:'var(--cy)', color:'#fff', border:'none', borderRadius:12, padding:12, fontSize:13.5, fontWeight:700, cursor:'pointer', width:'100%', letterSpacing:'-.01em', fontFamily:'inherit', marginBottom:14 },
+  hint: { fontSize:12, color:'var(--gl)', lineHeight:1.5 },
+  link: { background:'none', border:'none', color:'var(--cy)', fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:'inherit', textDecoration:'underline', padding:'4px 0', marginTop:2 },
 }

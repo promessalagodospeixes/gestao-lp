@@ -201,6 +201,20 @@ export function tokenRenovado(sessao) {
   return criarToken(dados)
 }
 
+// ── Bloqueio por senha errada ──
+// 3 erros seguidos travam o acesso daquela pessoa. Destrava quando ela cria uma
+// senha nova pelo link do e-mail, quando o secretário redefine, ou sozinho
+// depois de 24 horas (para ninguém ficar trancado para sempre).
+export const MAX_ERROS_SENHA = 3
+export const chaveBloqueio = (tabela, id) => `p:${tabela === 'usuarios' ? 'usuarios' : 'membros'}:${id}`
+export async function errosDeSenha(chave) {
+  const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+  const r = await banco(`login_tentativas?login=eq.${encodeURIComponent(chave)}&sucesso=is.false&created_at=gte.${desde}&select=id`)
+  return r.ok ? (await r.json()).length : 0
+}
+export const liberarBloqueio = (chave) =>
+  banco(`login_tentativas?login=eq.${encodeURIComponent(chave)}&sucesso=is.false`, { method: 'DELETE' }).catch(() => {})
+
 // Só dígitos, para comparar telefone/CPF digitado de jeitos diferentes
 export const soDigitos = (t) => String(t || '').replace(/\D/g, '')
 
