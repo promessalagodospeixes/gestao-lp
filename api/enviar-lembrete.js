@@ -1,4 +1,4 @@
-import { sessaoDaRequisicao } from './_auth.js'
+import { sessaoConferida, podeEnviarEmail } from './_auth.js'
 import { enviarEmail, sleep } from './_resend.js'
 // Envia um lembrete específico imediatamente (chamado pelo botão "Enviar agora" no sistema)
 
@@ -11,7 +11,9 @@ const sb = createClient(SUPABASE_URL, SUPABASE_KEY)
 
 export default async function handler(req, res) {
   // Só quem está logado no sistema dispara e-mail em nome da igreja
-  if (!sessaoDaRequisicao(req)) return res.status(401).json({ erro: 'Sem permissão para enviar e-mails.' })
+  const sessao = await sessaoConferida(req)
+  if (!sessao) return res.status(401).json({ erro: 'Sessão expirada. Entre de novo.' })
+  if (!(await podeEnviarEmail(sessao))) return res.status(403).json({ erro: 'Sem permissão para enviar e-mails.' })
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS')
   if (req.method === 'OPTIONS') return res.status(200).end()

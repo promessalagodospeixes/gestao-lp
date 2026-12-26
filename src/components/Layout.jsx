@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { dbUpdate } from '../lib/supabase.js'
+import { meuPerfil } from '../lib/supabase.js'
 import { PERFIL_LABEL } from '../lib/utils.js'
 import { Menu, User, LayoutDashboard, CalendarCheck2, ClipboardCheck, Users, Wallet, CalendarDays, Megaphone, Music4, BookOpen, MoreHorizontal } from 'lucide-react'
 import Sidebar from './Sidebar.jsx'
@@ -133,7 +133,7 @@ export default function Layout() {
     localStorage.setItem('gestao-lp-user', JSON.stringify(novoUser))
     // Salva no banco (tabela membros)
     if (user?.membro_id) {
-      await dbUpdate('membros', user.membro_id, { lgpd_aceito: true, lgpd_aceito_em: agora })
+      await meuPerfil({ lgpd_aceito: true })
     }
   }
 

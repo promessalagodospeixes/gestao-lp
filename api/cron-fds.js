@@ -1,4 +1,4 @@
-import { sessaoDaRequisicao, criarToken } from './_auth.js'
+import { sessaoConferida, criarToken } from './_auth.js'
 import { enviarEmail, sleep } from './_resend.js'
 import { avisarLideresEventos } from './_lideres-eventos.js'
 
@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   const ehCronDaVercel = segredoCron
     ? auth === `Bearer ${segredoCron}`
     : ((req.headers['x-vercel-cron'] || '') !== '' || /vercel-cron/i.test(req.headers['user-agent'] || ''))
-  const sessao = sessaoDaRequisicao(req)
+  const sessao = await sessaoConferida(req)
   const ehAdmin = ['pastor','secretario'].includes(sessao?.perfil)
   if (!ehCronDaVercel && !ehAdmin) return res.status(401).json({ erro: 'Sem permissão.' })
   const dry = req.query?.dry === '1'

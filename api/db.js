@@ -1,6 +1,6 @@
 // Porta única de acesso ao banco. O navegador não fala mais direto com o Supabase:
 // manda a operação para cá, o servidor confere quem é a pessoa e só então executa.
-import { banco, temChave, sessaoDaRequisicao, tokenRenovado, guardarArquivo, urlPublica, montarCodigoRecibo } from './_auth.js'
+import { banco, temChave, sessaoConferida, tokenRenovado, guardarArquivo, urlPublica, montarCodigoRecibo, gerarHash } from './_auth.js'
 import { enviarEmail } from './_resend.js'
 import { htmlParabens, nomeBonito } from './_aniversario.js'
 
@@ -37,7 +37,7 @@ const SO_ADMIN_LEITURA = new Set(['pedidos_oracao'])
 // trava vale para LER também, não só para escrever.
 // Quem entra NÃO está decidido no código: é o que o pastor configurou na aba
 // Gestores (a página 'financeiro'). Consultado a cada acesso — tirou lá, caiu aqui.
-const SO_TESOURARIA = new Set(['fin_contas', 'fin_meses', 'fin_contribuicoes', 'fin_despesas', 'fin_depositos', 'fin_config', 'fin_notas', 'cantina_lancamentos', 'cantina_notas'])
+const SO_TESOURARIA = new Set(['fin_contas', 'fin_meses', 'fin_contribuicoes', 'fin_despesas', 'fin_depositos', 'fin_config', 'fin_notas', 'cantina_lancamentos', 'cantina_notas', 'financeiro'])
 
 // Quem pode mexer numa página é o que o pastor marcou na aba Gestores.
 // Consultado a cada acesso: tirou lá, cai aqui na hora.
@@ -68,11 +68,71 @@ const CAMPOS_PROIBIDOS = ['senha', 'senha_hash']
 // Dados pessoais que só a liderança (pastor/secretária) enxerga. Para os demais,
 // o nome e o telefone continuam (precisam para contato nas escalas), mas CPF e
 // endereço completo ficam escondidos.
-const SENSIVEL_PESSOAL = ['cpf', 'rg', 'endereco', 'numero', 'complemento', 'bairro', 'cep']
+// (trocar_senha entra aqui porque revela quem ainda está com a senha inicial.)
+const SENSIVEL_PESSOAL = ['cpf', 'rg', 'endereco', 'numero', 'complemento', 'bairro', 'cep', 'trocar_senha', 'lgpd_aceito', 'lgpd_aceito_em']
 // Pastas de foto do site (lista fechada: ninguem inventa caminho)
 const PASTAS_FOTO = new Set(['capa','agenda','familia','galeria','mensagens','reels','sobre'])
 
 const ehAdmin = (s) => ['pastor', 'secretario'].includes(s?.perfil)
+
+// Para quem não é da liderança nem tem a página Membros liberada, o cadastro
+// dos outros volta só com o necessário para escala e contato.
+const SENSIVEL_FICHA = ['nome_mae', 'nome_pai', 'naturalidade', 'estado_civil', 'profissao', 'escolaridade',
+  'rg_emissor', 'inativo_motivo', 'inativo_obs', 'igreja_anterior', 'como_conheceu', 'batismo_local',
+  'pastor_batismo', 'cidade', 'uf']
+
+// ── Quem pode ESCREVER em cada tabela ──
+// Pastor e secretário escrevem em tudo (menos o que tem trava própria). Para os
+// demais, o servidor repete a mesma regra que a tela mostra — antes só a tela
+// escondia o botão, e quem soubesse chamar o servidor direto conseguia alterar.
+//   paginas: páginas liberadas pelo pastor em Gestores
+//   perfis:  perfis que já nascem com esse direito
+//   lider:   líder de ministério (cria evento do próprio ministério na agenda)
+//   inserir: qualquer pessoa logada pode CRIAR (mas não alterar nem apagar)
+const GESTOR_LOUVOR = ['gestor-vocal', 'gestor-instrumental']
+const PAG_LOUVOR = ['escala-louvor', 'louvor', 'louvor-vocal', 'louvor-instrumental']
+const ESCRITA = {
+  escalas: {}, cultos_especiais: {}, escala_preg: {}, pregacoes: {}, series: {}, series_subtemas: {},
+  avisos: {}, confirmacoes: {}, envios_email: {},
+  escalas_lv: { paginas: PAG_LOUVOR, perfis: GESTOR_LOUVOR },
+  setlists: { paginas: PAG_LOUVOR, perfis: GESTOR_LOUVOR },
+  musicas: { paginas: ['musicas', ...PAG_LOUVOR], perfis: GESTOR_LOUVOR },
+  escalas_eb: { paginas: ['escala-eb'], perfis: ['professor'] },
+  eb_licoes: { paginas: ['escala-eb'], perfis: ['professor'] },
+  eb_aulas: { paginas: ['escala-eb', 'chamada'], perfis: ['professor'] },
+  devocionais: { perfis: ['professor'] },
+  devocionais_respostas: { inserir: true },
+  funcoes: { paginas: ['funcoes'] },
+  lembretes: { paginas: ['funcoes'] },
+  agenda: { lider: true },
+  ministerios: { lider: true, paginas: ['lideranca'] },
+  solicitacoes: { inserir: true },
+  auditoria: { inserir: true, soInserir: true },
+}
+
+async function ehLiderMinisterio(sessao) {
+  if (!sessao?.nome) return false
+  try {
+    const r = await banco(`lideranca?membro_nome=eq.${encodeURIComponent(sessao.nome)}&select=ministerio`)
+    return r.ok && (await r.json()).some((l) => !!l.ministerio)
+  } catch { return false }
+}
+
+async function podeEscrever(sessao, tabela, acao) {
+  const regra = ESCRITA[tabela]
+  if (!regra) return true // tabelas com trava própria (tesouraria, presença, SO_ADMIN...) já foram conferidas
+  if (regra.soInserir && acao !== 'insert') return false
+  if (regra.inserir && acao === 'insert') return true
+  if (ehAdmin(sessao)) return true
+  if (regra.perfis?.includes(sessao?.perfil)) return true
+  for (const pg of regra.paginas || []) if (await podePagina(sessao, pg)) return true
+  if (regra.lider && (await ehLiderMinisterio(sessao))) return true
+  return false
+}
+
+// A ordem da consulta só aceita "coluna" ou "coluna.asc/desc" (uma ou mais,
+// separadas por vírgula). Sem isso dava para pendurar filtros escondidos aqui.
+const ORDEM_OK = /^[a-z_0-9]+(\.(asc|desc))?(,[a-z_0-9]+(\.(asc|desc))?)*$/
 
 // Presença e matrícula (Escola Bíblica + culto). Frequência é dado sensível de
 // pessoas, então a leitura também é fechada.
@@ -96,7 +156,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ erro: 'method' })
   if (!temChave()) return res.status(500).json({ erro: 'servidor sem SUPABASE_SERVICE_KEY' })
 
-  const sessao = sessaoDaRequisicao(req)
+  const sessao = await sessaoConferida(req)
   if (!sessao) return res.status(401).json({ erro: 'Sessão expirada. Entre de novo.' })
 
   // Acesso encerrado na hora: se o membro foi inativado, a sessão aberta para de
@@ -154,6 +214,39 @@ export default async function handler(req, res) {
       return res.status(500).json({ erro: 'Não foi possível salvar a foto.' })
     }
     return res.status(200).json({ ok: true, url: urlPublica('site', nome) })
+  }
+
+  // ── O próprio cadastro ──
+  // O membro comum não escreve na tabela de membros (é da secretaria), mas pode
+  // corrigir o PRÓPRIO contato e aceitar o termo de privacidade. O dono é o da
+  // sessão — não existe jeito de mexer no cadastro de outra pessoa por aqui.
+  if (acao === 'meu_perfil') {
+    const meuId = sessao?.membro_id
+    if (!meuId) return res.status(400).json({ erro: 'Sua conta não está ligada a um cadastro de membro.' })
+    const entrada = (dados && typeof dados === 'object') ? dados : {}
+    const patch = {}
+    for (const c of ['tel', 'email', 'nome_exibicao']) {
+      if (c in entrada) patch[c] = entrada[c] == null ? null : (String(entrada[c]).trim().slice(0, 160) || null)
+    }
+    if (entrada.lgpd_aceito === true) { patch.lgpd_aceito = true; patch.lgpd_aceito_em = new Date().toISOString() }
+    if (!Object.keys(patch).length) return res.status(400).json({ erro: 'nada para salvar' })
+    // Telefone e e-mail são o login: não podem ser iguais aos de outra pessoa.
+    if (patch.tel || patch.email) {
+      const so = (t) => String(t || '').replace(/\D/g, '')
+      const ro = await banco('membros?select=id,tel,email&limit=5000')
+      const outros = (ro.ok ? await ro.json() : []).filter((m) => String(m.id) !== String(meuId))
+      if (patch.tel && so(patch.tel) && outros.some((m) => so(m.tel) === so(patch.tel))) {
+        return res.status(400).json({ erro: 'Esse telefone já está no cadastro de outra pessoa.' })
+      }
+      if (patch.email && outros.some((m) => (m.email || '').toLowerCase() === patch.email.toLowerCase())) {
+        return res.status(400).json({ erro: 'Esse e-mail já está no cadastro de outra pessoa.' })
+      }
+    }
+    const ru = await banco(`membros?id=eq.${encodeURIComponent(meuId)}`, {
+      method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch),
+    })
+    if (!ru.ok) return res.status(500).json({ erro: 'Não foi possível salvar.' })
+    return res.status(200).json({ ok: true, dados: patch, ...(renovado ? { token: renovado } : {}) })
   }
 
   // ── Os dízimos da própria pessoa ──
@@ -442,6 +535,26 @@ export default async function handler(req, res) {
   } else if (escrita && SO_ADMIN.has(tabela) && !ehAdmin(sessao)) {
     return res.status(403).json({ erro: 'Você não tem permissão para alterar isso.' })
   }
+  // Demais tabelas: a mesma regra da tela, agora conferida aqui também.
+  if ((escrita || acao === 'updateOnde') && !(await podeEscrever(sessao, tabela, acao))) {
+    return res.status(403).json({ erro: 'Você não tem permissão para alterar isso.' })
+  }
+  // Senha nunca entra em texto: se vier no cadastro (tela Usuários), o servidor
+  // guarda só o embaralhado. E ninguém grava um "senha_hash" pronto por aqui.
+  if (escrita && dados && typeof dados === 'object') {
+    for (const d of (Array.isArray(dados) ? dados : [dados])) {
+      if (!d || typeof d !== 'object') continue
+      delete d.senha_hash
+      if ('senha' in d) {
+        const texto = String(d.senha || '')
+        delete d.senha
+        if (texto && (tabela === 'usuarios' || tabela === 'membros')) {
+          d.senha_hash = gerarHash(texto)
+          d.trocar_senha = true
+        }
+      }
+    }
+  }
   if (acao === 'delete' && NUNCA_APAGA.has(tabela)) {
     return res.status(403).json({ erro: 'Este registro não pode ser apagado.' })
   }
@@ -500,11 +613,19 @@ export default async function handler(req, res) {
       const partes = ['select=*']
       // Só aceita nomes de coluna de verdade como filtro (evita injetar outros
       // parâmetros na consulta). O valor já vai codificado.
+      // Também não deixa filtrar por senha nem (para quem não é liderança) por
+      // CPF/endereço: mesmo sem ver o campo, o filtro serviria para "adivinhar".
+      const pessoal = tabela === 'membros' || tabela === 'usuarios'
       Object.entries(filtros || {}).forEach(([k, v]) => {
         if (!/^[a-z_0-9]+$/.test(k)) return
+        if (CAMPOS_PROIBIDOS.includes(k)) return
+        if (pessoal && !ehAdmin(sessao) && (SENSIVEL_PESSOAL.includes(k) || SENSIVEL_FICHA.includes(k))) return
         partes.push(`${k}=eq.${encodeURIComponent(v)}`)
       })
-      if (ordem) partes.push(`order=${ordem}`)
+      if (ordem) {
+        if (!ORDEM_OK.test(String(ordem))) return res.status(400).json({ erro: 'ordem inválida' })
+        partes.push(`order=${ordem}`)
+      }
       partes.push(`limit=${Math.min(Number(limite) || 5000, 5000)}`)
       caminho += `?${partes.join('&')}`
     } else if (acao === 'insert') {
@@ -553,11 +674,23 @@ export default async function handler(req, res) {
       })
     }
     // Membros/usuários: para quem não é liderança, apaga CPF e endereço da resposta.
+    // Confirmações: o motivo de quem avisou que não vai é assunto da liderança e
+    // de quem monta escala. O membro comum vê só o próprio.
+    if (acao === 'select' && tabela === 'confirmacoes' && ['membro', 'aluno', undefined, null].includes(sessao?.perfil)) {
+      saida = (Array.isArray(saida) ? saida : [saida]).map(row =>
+        (row && typeof row === 'object' && row.membro_nome !== sessao.nome) ? { ...row, motivo: null } : row)
+    }
+    // Quem também não tem a página Membros liberada vê só o básico (nome, contato,
+    // aniversário, disponibilidade) — nada de filiação, estado civil, profissão etc.
+    // A própria pessoa sempre vê o cadastro dela inteiro.
     if (acao === 'select' && !ehAdmin(sessao) && (tabela === 'membros' || tabela === 'usuarios')) {
+      const temMembros = await podePagina(sessao, 'membros')
+      const esconder = temMembros ? SENSIVEL_PESSOAL : [...SENSIVEL_PESSOAL, ...SENSIVEL_FICHA]
       saida = (Array.isArray(saida) ? saida : [saida]).map(row => {
         if (!row || typeof row !== 'object') return row
+        if (tabela === 'membros' && sessao.membro_id != null && String(row.id) === String(sessao.membro_id)) return row
         const c = { ...row }
-        for (const k of SENSIVEL_PESSOAL) delete c[k]
+        for (const k of esconder) delete c[k]
         return c
       })
     }

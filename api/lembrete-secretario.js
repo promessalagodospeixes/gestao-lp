@@ -1,4 +1,4 @@
-import { sessaoDaRequisicao } from './_auth.js'
+import { sessaoConferida, podeEnviarEmail } from './_auth.js'
 // Cron automático: toda segunda-feira às 8h (Brasília) = 11h UTC
 // Envia lembrete ao secretário e gestores de louvor para enviar a escala do próximo FDS
 
@@ -10,7 +10,9 @@ const DESTINATARIOS = [
 
 export default async function handler(req, res) {
   // Só quem está logado no sistema dispara e-mail em nome da igreja
-  if (!sessaoDaRequisicao(req)) return res.status(401).json({ erro: 'Sem permissão para enviar e-mails.' })
+  const sessao = await sessaoConferida(req)
+  if (!sessao) return res.status(401).json({ erro: 'Sessão expirada. Entre de novo.' })
+  if (!(await podeEnviarEmail(sessao))) return res.status(403).json({ erro: 'Sem permissão para enviar e-mails.' })
   const token = process.env.RESEND_API_KEY
   if (!token) return res.status(500).json({ error: 'RESEND_API_KEY não configurado' })
 

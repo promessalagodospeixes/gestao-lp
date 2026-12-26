@@ -1,6 +1,9 @@
+import { sessaoDaRequisicao } from './_auth.js'
+
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'GET')
+  // Só para quem está logado: senão qualquer um na internet usaria o servidor
+  // da igreja para fazer buscas (e gastaria a cota do plano).
+  if (!sessaoDaRequisicao(req)) return res.status(401).json({ error: 'Sessão expirada. Entre de novo.' })
 
   const { artista = '', nome = '', busca, genius_q } = req.query
 

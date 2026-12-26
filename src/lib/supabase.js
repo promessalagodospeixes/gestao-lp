@@ -132,6 +132,9 @@ export const dbUpdateOnde = async (table, campo, valor, row) => {
   return true
 }
 
+// O próprio cadastro: contato e aceite do termo de privacidade (qualquer pessoa logada).
+export const meuPerfil = (dados) => chamar({ acao: 'meu_perfil', dados })
+
 // ── Tesouraria ──
 // Emite os recibos do mês (só quem tem o Financeiro liberado consegue).
 export const emitirRecibos = (ref) => chamar({ acao: 'validar_recibos', ref })

@@ -7,7 +7,7 @@
 //
 // Regra de ouro: nada de dado pessoal sai daqui antes de a pessoa acertar a data.
 import crypto from 'crypto'
-import { banco, temChave, soDigitos, cpfValido, sessaoDaRequisicao, criarToken, lerToken } from './_auth.js'
+import { banco, temChave, soDigitos, cpfValido, sessaoDaRequisicao, sessaoConferida, criarToken, lerToken } from './_auth.js'
 import { avisarRecusa } from './_avisar-recusa.js'
 
 const MAX_TENTATIVAS = 3 // combinado com o Gabriel
@@ -38,13 +38,16 @@ async function acharLink(token) {
 
 const soData = (v) => String(v || '').slice(0, 10)
 
+// Tudo que vai para dentro da página HTML passa por aqui (nada de texto cru).
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
 // ── Confirmar presença (botão do e-mail semanal) ──
 // Página HTML simples, para abrir bonita no celular ao clicar no e-mail.
 function pagina(res, status, { titulo, msg, cor = '#2bb8b0', form = '' }) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   return res.status(status).send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${titulo}</title></head>
+<title>${esc(titulo)}</title></head>
 <body style="margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1216;color:#eef2f5;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px">
 <div style="background:#171b21;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:28px 24px;max-width:380px;width:100%;text-align:center">
   <div style="font-size:44px;line-height:1;margin-bottom:10px">${cor === '#ef5b5b' ? '📩' : '✅'}</div>
@@ -73,11 +76,11 @@ async function confirmarPresenca(req, res) {
     body: JSON.stringify({ data, culto, membro_nome: nome, status, via: 'email', updated_at: new Date().toISOString() }),
   }).catch(() => {})
 
-  const quando = `${culto} · ${String(data).split('-').reverse().join('/')}`
+  const quando = esc(`${culto} · ${String(data).split('-').reverse().join('/')}`)
   if (vai) {
     return pagina(res, 200, {
       titulo: 'Presença confirmada! 🙌',
-      msg: `Obrigado, ${String(nome).split(' ')[0]}! Sua presença no <b>${quando}</b> está confirmada. Já aparece para a liderança.`,
+      msg: `Obrigado, ${esc(String(nome).split(' ')[0])}! Sua presença no <b>${quando}</b> está confirmada. Já aparece para a liderança.`,
     })
   }
   // Avisa a liderança NA HORA que alguém recusou (pastor, secretário e,
@@ -88,7 +91,7 @@ async function confirmarPresenca(req, res) {
   const form = `
   <form method="POST" action="/api/atualizar" style="margin-top:16px;text-align:left">
     <input type="hidden" name="acao" value="conf_motivo">
-    <input type="hidden" name="conf" value="${String(req.query.conf)}">
+    <input type="hidden" name="conf" value="${esc(req.query.conf)}">
     <label style="font-size:12px;color:#7d8791">Se quiser, conte o motivo (ajuda a liderança):</label>
     <textarea name="motivo" rows="3" maxlength="300" style="width:100%;margin-top:6px;background:#10141a;border:1px solid rgba(255,255,255,.1);border-radius:9px;color:#eef2f5;padding:9px;font-size:14px;box-sizing:border-box"></textarea>
     <button type="submit" style="margin-top:8px;width:100%;background:#2bb8b0;color:#00201e;border:none;border-radius:9px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">Enviar</button>
@@ -162,7 +165,7 @@ export default async function handler(req, res) {
 
   // Gerar (admin logado)
   if (acao === 'chamada_gerar') {
-    const sessao = sessaoDaRequisicao(req)
+    const sessao = await sessaoConferida(req)
     if (!sessao) return recusa(res, 401, 'Sessão expirada. Entre de novo.')
     if (!['pastor', 'secretario'].includes(sessao.perfil)) return recusa(res, 403, 'Sem permissão.')
     const id = Number(membro_id)
@@ -242,7 +245,7 @@ export default async function handler(req, res) {
 
   // ── Metade da secretaria: gerar, cancelar ou ver quem já respondeu ──
   if (acao === 'gerar' || acao === 'cancelar' || acao === 'situacao') {
-    const sessao = sessaoDaRequisicao(req)
+    const sessao = await sessaoConferida(req)
     if (!sessao) return recusa(res, 401, 'Sessão expirada. Entre de novo.')
     if (!['pastor', 'secretario'].includes(sessao.perfil)) return recusa(res, 403, 'Sem permissão.')
 

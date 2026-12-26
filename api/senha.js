@@ -1,6 +1,6 @@
 // Troca de senha. A pessoa autenticada muda a própria senha;
 // pastor e secretário podem redefinir a de outra pessoa.
-import { banco, temChave, gerarHash, conferirHash, sessaoDaRequisicao } from './_auth.js'
+import { banco, temChave, gerarHash, conferirHash, sessaoConferida } from './_auth.js'
 
 const MIN = 6
 
@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ erro: 'method' })
   if (!temChave()) return res.status(500).json({ erro: 'servidor sem chave' })
 
-  const sessao = sessaoDaRequisicao(req)
+  const sessao = await sessaoConferida(req)
   if (!sessao) return res.status(401).json({ erro: 'Sessão expirada. Entre de novo.' })
 
   const { senhaAtual, senhaNova, alvoId, alvoTabela } = req.body || {}
@@ -25,8 +25,23 @@ export default async function handler(req, res) {
     return res.status(403).json({ erro: 'Você só pode trocar a sua própria senha.' })
   }
 
-  const tabela = redefinindoOutro ? (alvoTabela === 'usuarios' ? 'usuarios' : 'membros') : sessao.tabela
-  const id = redefinindoOutro ? alvoId : sessao.id
+  const tabela = redefinindoOutro ? (alvoTabela === 'usuarios' ? 'usuarios' : 'membros') : (sessao.tabela === 'usuarios' ? 'usuarios' : 'membros')
+  const id = encodeURIComponent(redefinindoOutro ? alvoId : sessao.id)
+
+  // A senha do pastor só o próprio pastor redefine. Sem isso, o secretário
+  // conseguiria trocar a senha do pastor e entrar no lugar dele.
+  if (redefinindoOutro && sessao.perfil !== 'pastor') {
+    const ra = await banco(`${tabela}?id=eq.${id}&select=nome${tabela === 'usuarios' ? ',perfil' : ''}`)
+    const alvo = ra.ok ? (await ra.json())[0] : null
+    if (!alvo) return res.status(404).json({ erro: 'Cadastro não encontrado.' })
+    let ehPastor = alvo.perfil === 'pastor'
+    if (!ehPastor) {
+      const rl = await banco(`lideranca?membro_nome=eq.${encodeURIComponent(alvo.nome || '')}&select=cargo`)
+      const cargos = rl.ok ? await rl.json() : []
+      ehPastor = cargos.some((l) => /pastor/i.test(Array.isArray(l.cargo) ? l.cargo.join(' ') : String(l.cargo || '')))
+    }
+    if (ehPastor) return res.status(403).json({ erro: 'Só o pastor redefine a própria senha.' })
+  }
 
   // Trocando a própria: confere a senha atual
   if (!redefinindoOutro) {

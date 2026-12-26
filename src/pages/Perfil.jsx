@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { dbUpdate, getToken } from '../lib/supabase.js'
+import { meuPerfil, getToken } from '../lib/supabase.js'
 import { logAudit } from '../lib/auditoria.js'
 import { primeiroUltimo } from '../lib/utils.js'
 import { Btn, FormGrid, FG, Tabs } from '../components/UI.jsx'
@@ -48,8 +48,8 @@ export default function Perfil() {
     }
 
     // Dados do cadastro
-    const res = await dbUpdate('membros', membroAtual.id, updates)
-    if (res?._err) { setErro('Erro ao salvar seus dados.'); setSaving(false); return }
+    const res = await meuPerfil(updates)
+    if (res?.erro) { setErro(res.erro === 'sessão expirada' ? 'Sua sessão expirou. Entre de novo.' : res.erro); setSaving(false); return }
 
     // Senha: vai por um caminho próprio, guardada criptografada
     if (form.senhaNova) {

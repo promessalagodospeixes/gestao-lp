@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { dbSelect, dbUpsert } from '../lib/supabase.js'
+import { dbSelect, dbUpsert, getToken } from '../lib/supabase.js'
 import { useStore } from '../lib/store.jsx'
 import { Globe, Upload, Trash2, Plus, ArrowUp, ArrowDown, Save, ExternalLink, ChevronDown } from 'lucide-react'
 import MuralOracao from './MuralOracao.jsx'
@@ -388,7 +388,7 @@ export default function SitePublico() {
     <button style={{ ...st.btnAdd, alignSelf: 'start' }} onClick={async () => {
       toast('Buscando a capa no Instagram…')
       try {
-        const resp = await fetch('/api/insta-capa?url=' + encodeURIComponent(url))
+        const resp = await fetch('/api/insta-capa?url=' + encodeURIComponent(url), { headers: { Authorization: `Bearer ${getToken()}` } })
         if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || 'falha')
         const blob = await resp.blob()
         const salvo = await upload(new File([blob], 'capa-insta.jpg', { type: 'image/jpeg' }), lista)

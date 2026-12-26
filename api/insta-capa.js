@@ -1,7 +1,12 @@
 // Busca a imagem de capa (og:image) de um post/reel público do Instagram
 // e devolve a própria imagem — o editor do site salva uma cópia no Storage.
 
+import { sessaoConferida } from './_auth.js'
+
 export default async function handler(req, res) {
+  // Só a liderança (quem edita o site) usa isto.
+  const sessao = await sessaoConferida(req)
+  if (!['pastor', 'secretario'].includes(sessao?.perfil)) return res.status(401).json({ error: 'Sem permissão.' })
   const url = req.query?.url
   let u
   try { u = new URL(url) } catch { return res.status(400).json({ error: 'url inválida' }) }

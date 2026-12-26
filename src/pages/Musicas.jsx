@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { useStore } from '../lib/store.jsx'
-import { dbInsert, dbUpdate } from '../lib/supabase.js'
+import { dbInsert, dbUpdate, getToken } from '../lib/supabase.js'
 import { isAdmin, isGestorLouvor, normalizar } from '../lib/utils.js'
 import { SecHeader, Btn, Modal, FormGrid, FG, Tag, Empty } from '../components/UI.jsx'
 import { Plus, Trash2, Pencil, Sparkles, History } from 'lucide-react'
@@ -89,7 +89,7 @@ export default function Musicas() {
     setBuscando(true)
     try {
       const params = new URLSearchParams({ nome, artista: artista || '' })
-      const r = await fetch(`/api/buscar-musica?${params}`)
+      const r = await fetch(`/api/buscar-musica?${params}`, { headers: { Authorization: `Bearer ${getToken()}` } })
       const d = await r.json()
       // Nunca sobrescreve um campo já CONFIRMADO. BPM não é mais automático.
       const conf = form.confirmados || []

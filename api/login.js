@@ -125,6 +125,14 @@ export default async function handler(req, res) {
   if (recentes.length >= 8) {
     return res.status(429).json({ erro: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' })
   }
+  // E também pela origem: quem fica testando a mesma senha em vários logins
+  // diferentes (um erro por login) não era barrado pela trava acima.
+  if (ip) {
+    const doIp = await lista('login_tentativas', `ip=eq.${encodeURIComponent(ip)}&sucesso=is.false&created_at=gte.${desde}&select=id`)
+    if (doIp.length >= 20) {
+      return res.status(429).json({ erro: 'Muitas tentativas a partir desta rede. Aguarde 15 minutos e tente de novo.' })
+    }
+  }
 
   const casa = (p) => (
     (digitos && soDigitos(p.tel) === digitos) ||

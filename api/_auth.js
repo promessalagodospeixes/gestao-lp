@@ -74,7 +74,11 @@ export function criarToken(dados, horas = HORAS_SESSAO) {
 
 export function lerToken(token) {
   try {
-    const [cabeca, carga, assinatura] = String(token || '').split('.')
+    const partes = String(token || '').split('.')
+    // Exatamente 3 pedaços: qualquer coisa pendurada depois invalida o token
+    // (senão dava para colar texto malicioso no fim de um link válido).
+    if (partes.length !== 3) return null
+    const [cabeca, carga, assinatura] = partes
     if (!cabeca || !carga || !assinatura) return null
     const esperada = crypto.createHmac('sha256', SEGREDO).update(`${cabeca}.${carga}`).digest('base64url')
     const a = Buffer.from(assinatura)
@@ -89,9 +93,75 @@ export function lerToken(token) {
 }
 
 // Pega a sessão do cabeçalho Authorization: Bearer <token>
+// Só vale token de SESSÃO. Os links de e-mail (confirmar presença, redefinir
+// senha) também são assinados, mas trazem a marca `k` e servem só para aquilo:
+// não abrem o sistema.
 export function sessaoDaRequisicao(req) {
   const cab = req.headers?.authorization || req.headers?.Authorization || ''
-  return lerToken(cab.replace(/^Bearer\s+/i, ''))
+  const dados = lerToken(cab.replace(/^Bearer\s+/i, ''))
+  if (!dados || dados.k) return null
+  return dados
+}
+
+// ── Perfil conferido AO VIVO ──
+// O token guarda o perfil de quando a pessoa entrou. Se ela deixou de ser
+// secretário(a) ou pastor, o token antigo não pode continuar mandando: aqui a
+// liderança é conferida no cadastro de hoje (com 1 minuto de memória para não
+// pesar). Quem perdeu o cargo cai para "membro" na ação seguinte.
+const CARGO_ADMIN = {
+  Pastor: 'pastor',
+  'Secretário': 'secretario', 'Secretária': 'secretario', Secretario: 'secretario',
+}
+const memoriaPerfil = new Map()
+const listaCargos = (c) => {
+  if (!c) return []
+  if (Array.isArray(c)) return c
+  try { const a = JSON.parse(c); return Array.isArray(a) ? a : [c] } catch { return [c] }
+}
+
+async function aindaEh(sessao) {
+  const chave = `${sessao.tabela}|${sessao.id}|${sessao.nome}|${sessao.perfil}`
+  const guardado = memoriaPerfil.get(chave)
+  if (guardado && guardado.ate > Date.now()) return guardado.ok
+  let ok = false
+  try {
+    const nome = encodeURIComponent(sessao.nome || '')
+    const [rl, rg, ru] = await Promise.all([
+      banco(`lideranca?membro_nome=eq.${nome}&select=cargo`),
+      sessao.perfil === 'secretario' ? banco('gestores?select=secretario&limit=1') : null,
+      sessao.tabela === 'usuarios' ? banco(`usuarios?id=eq.${encodeURIComponent(sessao.id)}&select=perfil&limit=1`) : null,
+    ])
+    if (!rl.ok) return true // banco fora do ar: não tranca a liderança por engano
+    for (const l of await rl.json()) {
+      if (listaCargos(l.cargo).some((c) => CARGO_ADMIN[c] === sessao.perfil)) ok = true
+    }
+    if (!ok && rg?.ok) ok = (await rg.json())[0]?.secretario === sessao.nome
+    if (!ok && ru?.ok) ok = (await ru.json())[0]?.perfil === sessao.perfil
+  } catch { return true }
+  memoriaPerfil.set(chave, { ok, ate: Date.now() + 60 * 1000 })
+  return ok
+}
+
+// Enviar e-mail em nome da igreja não é para qualquer membro logado: só a
+// liderança, os gestores/professores e quem o pastor liberou alguma página.
+export async function podeEnviarEmail(sessao) {
+  if (!sessao) return false
+  if (['pastor', 'secretario', 'tesoureiro', 'professor', 'gestor-vocal', 'gestor-instrumental'].includes(sessao.perfil)) return true
+  try {
+    const r = await banco('gestores?select=permissoes&limit=1')
+    if (!r.ok) return false
+    const g = (await r.json())[0]
+    const perms = g?.permissoes ? (typeof g.permissoes === 'object' ? g.permissoes : JSON.parse(g.permissoes || '{}')) : {}
+    const paginas = perms[sessao.nome]
+    return Array.isArray(paginas) && paginas.length > 0
+  } catch { return false }
+}
+
+export async function sessaoConferida(req) {
+  const sessao = sessaoDaRequisicao(req)
+  if (!sessao) return null
+  if (!['pastor', 'secretario'].includes(sessao.perfil)) return sessao
+  return (await aindaEh(sessao)) ? sessao : { ...sessao, perfil: 'membro' }
 }
 
 // Renova a sessão de quem está usando o sistema: passada a metade da validade,
