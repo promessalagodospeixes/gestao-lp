@@ -16,6 +16,8 @@ export default function App() {
     if (savedUser) {
       const user = JSON.parse(savedUser)
       dispatch({ type: 'SET_USER', value: user })
+      // ainda na senha padrão: só a tela de troca, sem buscar dados
+      if (user.trocar_senha) { setChecking(false); return }
       loadAllData().then(data => {
         dispatch({ type: 'LOAD_ALL', data })
         setChecking(false)

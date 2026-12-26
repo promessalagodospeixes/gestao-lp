@@ -79,8 +79,11 @@ export default function Login() {
       if (!r.ok || !resp.usuario) { setErro(resp.erro || true); setLoading(false); return }
       const data = resp.usuario
       setToken(resp.token)
-      await logAudit(data, 'LOGIN', `Acesso ao sistema via ${login.trim()}`)
       localStorage.setItem('gestao-lp-user', JSON.stringify(data))
+      // Senha padrão: o servidor só libera o sistema depois que a pessoa cria a
+      // própria senha. Vai direto para a tela de troca, sem carregar nada.
+      if (data.trocar_senha) { dispatch({ type: 'SET_USER', value: data }); setLoading(false); return }
+      await logAudit(data, 'LOGIN', `Acesso ao sistema via ${login.trim()}`)
       dispatch({ type: 'SET_LOADING', value: true })
       const allData = await loadAllData()
       dispatch({ type: 'LOAD_ALL', data: allData })

@@ -157,9 +157,35 @@ export async function podeEnviarEmail(sessao) {
   } catch { return false }
 }
 
-export async function sessaoConferida(req) {
+// ── Senha inicial: sem trocar, a sessão não vale ──
+// Quem ainda está na senha padrão (123456), ou teve a senha redefinida pela
+// liderança, só consegue fazer UMA coisa: criar a própria senha (api/senha).
+// Qualquer outra chamada volta como "sessão expirada" — inclusive de quem já
+// estava com o sistema aberto no celular. Assim a troca no primeiro acesso é
+// obrigatória de verdade, não só uma tela que dá para pular.
+// Só guardamos na memória quem JÁ tem senha própria (1 min); quem está pendente
+// é conferido sempre, para liberar na hora em que a pessoa cria a senha.
+const memoriaSenha = new Map()
+export async function senhaPendente(sessao) {
+  if (!sessao?.id) return false
+  const tabela = sessao.tabela === 'usuarios' ? 'usuarios' : 'membros'
+  const chave = `${tabela}|${sessao.id}`
+  if ((memoriaSenha.get(chave) || 0) > Date.now()) return false
+  try {
+    const r = await banco(`${tabela}?id=eq.${encodeURIComponent(sessao.id)}&select=senha_hash,trocar_senha&limit=1`)
+    if (!r.ok) return false // banco fora do ar: não derruba todo mundo por engano
+    const p = (await r.json())[0]
+    if (!p) return false
+    const pendente = !p.senha_hash || p.trocar_senha === true
+    if (!pendente) memoriaSenha.set(chave, Date.now() + 60 * 1000)
+    return pendente
+  } catch { return false }
+}
+
+export async function sessaoConferida(req, { senhaPendenteOk = false } = {}) {
   const sessao = sessaoDaRequisicao(req)
   if (!sessao) return null
+  if (!senhaPendenteOk && await senhaPendente(sessao)) return null
   if (!['pastor', 'secretario'].includes(sessao.perfil)) return sessao
   return (await aindaEh(sessao)) ? sessao : { ...sessao, perfil: 'membro' }
 }

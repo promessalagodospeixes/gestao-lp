@@ -128,7 +128,7 @@ export default async function handler(req, res) {
   // Não depende de e-mail nem de link: a pessoa clica no próprio painel.
   // Por segurança, só pode confirmar por ela mesma (usa o nome da sessão).
   if (acao === 'conf_sistema') {
-    const sessao = sessaoDaRequisicao(req)
+    const sessao = await sessaoConferida(req)
     if (!sessao?.nome) return recusa(res, 401, 'Sessão expirada. Entre de novo.')
     const culto = String(req.body?.culto || '')
     if (culto !== 'Sábado Manhã' && culto !== 'Domingo Noite') return recusa(res, 400, 'culto inválido')

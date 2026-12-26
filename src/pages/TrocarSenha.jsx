@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { getToken } from '../lib/supabase.js'
+import { loadAllData } from '../lib/dataLoader.js'
 
 // Aparece no primeiro acesso de quem ainda usa a senha padrão (123456).
 export default function TrocarSenha() {
@@ -28,6 +29,10 @@ export default function TrocarSenha() {
       const u = JSON.parse(localStorage.getItem('gestao-lp-user') || '{}')
       const novoUser = { ...u, trocar_senha: false }
       localStorage.setItem('gestao-lp-user', JSON.stringify(novoUser))
+      // agora sim o servidor libera: carrega os dados antes de abrir o sistema
+      dispatch({ type: 'SET_LOADING', value: true })
+      const dados = await loadAllData()
+      dispatch({ type: 'LOAD_ALL', data: dados })
       dispatch({ type: 'SET_USER', value: novoUser })
       dispatch({ type: 'TOAST', value: '🔒 Senha criada! Agora só você tem acesso à sua conta.' })
     } catch (err) {
@@ -42,7 +47,7 @@ export default function TrocarSenha() {
         <img src="/logo.png" alt="Promessa Lago dos Peixes" style={{ width: 190, margin: '0 auto 18px', display: 'block', borderRadius: 8 }} />
         <div style={st.titulo}>Crie a sua senha</div>
         <p style={st.texto}>
-          Por segurança, cada pessoa agora tem a própria senha — a senha padrão <strong>123456</strong> não vale mais.
+          Por segurança, cada pessoa tem a própria senha. A senha padrão <strong>123456</strong> só serve para este primeiro acesso.
           Escolha uma senha só sua para continuar.
         </p>
         <input style={st.input} type="password" placeholder="Senha atual (a que você usou para entrar)"

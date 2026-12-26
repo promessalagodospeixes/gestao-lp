@@ -1,6 +1,6 @@
 // Troca de senha. A pessoa autenticada muda a própria senha;
 // pastor e secretário podem redefinir a de outra pessoa.
-import { banco, temChave, gerarHash, conferirHash, sessaoConferida } from './_auth.js'
+import { banco, temChave, gerarHash, conferirHash, sessaoConferida, senhaPendente } from './_auth.js'
 
 const MIN = 6
 
@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ erro: 'method' })
   if (!temChave()) return res.status(500).json({ erro: 'servidor sem chave' })
 
-  const sessao = await sessaoConferida(req)
+  const sessao = await sessaoConferida(req, { senhaPendenteOk: true })
   if (!sessao) return res.status(401).json({ erro: 'Sessão expirada. Entre de novo.' })
 
   const { senhaAtual, senhaNova, alvoId, alvoTabela } = req.body || {}
@@ -17,6 +17,11 @@ export default async function handler(req, res) {
   }
   if (['123456', '000000', 'senha1', '111111'].includes(String(senhaNova))) {
     return res.status(400).json({ erro: 'Essa senha é fácil demais. Escolha outra.' })
+  }
+
+  // Quem ainda não criou a própria senha só pode trocar a dele — não redefine a de ninguém.
+  if (alvoId && String(alvoId) !== String(sessao.id) && await senhaPendente(sessao)) {
+    return res.status(403).json({ erro: 'Crie a sua senha primeiro.' })
   }
 
   const ehAdmin = ['pastor', 'secretario'].includes(sessao.perfil)
