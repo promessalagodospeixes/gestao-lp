@@ -8,7 +8,7 @@ import { ClipboardList } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { dbUpsert, dbInsert, dbDelete, getToken } from '../lib/supabase.js'
 import { MESES, getSabDom, getCultosOrdenados, cultoNomeDe, cultoLabelDe, fmtBR, isPastor, isAdmin, isCafeConexao, waLink, MSG_ESCALA, MSG_GRUPO_CULTO, nomeDisp, grupoFuncao } from '../lib/utils.js'
-import { MonthNav, Btn, BtnGroup, Modal, FG, FormGrid, Tabs, Menu } from '../components/UI.jsx'
+import { MonthNav, Btn, BtnGroup, Modal, FG, FormGrid, Tabs, Menu, centralizarNaFileira } from '../components/UI.jsx'
 import { Sun, Moon, Sparkles, Save, Map, FileDown, Send, Printer, Trash2, Mail, MessageCircle, Check, ChevronRight, Plus } from 'lucide-react'
 
 const FNS_SAB = [{k:'dir',l:'Direção'},{k:'voc',l:'Vocal Solo'},{k:'mor',l:'Mordomia'},{k:'por',l:'Portaria'},{k:'ord',l:'Ordenado do Dia'}]
@@ -388,8 +388,8 @@ export default function EscalaCulto() {
           )}
           {/* Pregador - read only for secretario */}
           {(() => { const ccP = corConf(statusConf(confirmacoes, preg?.pregador, data, {tipo})); return (
-          <div style={{display:'flex',alignItems:'center',padding:'6px 8px',borderBottom:'1px solid var(--bd)',gap:9,background:ccP?.bg||'var(--cdim)',borderLeft:`3px solid ${ccP?.bd||'transparent'}`,borderRadius:ccP?6:0}}>
-            <div style={{fontSize:9,fontWeight:700,color:'var(--cy)',letterSpacing:1,textTransform:'uppercase',width:90,flexShrink:0}}>Pregador</div>
+          <div className="esc-linha" style={{display:'flex',alignItems:'center',padding:'6px 8px',borderBottom:'1px solid var(--bd)',gap:9,background:ccP?.bg||'var(--cdim)',borderLeft:`3px solid ${ccP?.bd||'transparent'}`,borderRadius:ccP?6:0}}>
+            <div className="esc-rot" style={{fontSize:9,fontWeight:700,color:'var(--cy)',letterSpacing:1,textTransform:'uppercase',width:90,flexShrink:0}}>Pregador</div>
             <div style={{fontSize:12,color:preg?'var(--w)':'var(--g)',fontWeight:preg?600:400,flex:1}}>{preg?nomeDisp(preg.pregador,membros):'Não definido'}</div>
             {preg && <ConfDot nome={preg.pregador} data={data} tipo={tipo} />}
             {preg && <ContatoRapido nome={preg.pregador} onEmail={({nome,email})=>enviarEmailIndividual({nome,email,fns:[`${fmtBR(data)} ${tipo==='sab'?'Sáb':'Dom'} — Pregação`]}, 'dia')} />}
@@ -434,8 +434,8 @@ export default function EscalaCulto() {
             const isPregando = preg && s[f.k] && s[f.k] === preg.pregador
             const cc = corConf(statusConf(confirmacoes, s[f.k], data, {tipo}))
             return (
-              <div key={f.k} style={{display:'flex',alignItems:'center',padding:'5px 8px',borderBottom:'1px solid var(--bd)',gap:9,opacity:isCafe?.5:1,background:cc?.bg||(isPregando?'rgba(239,68,68,.06)':''),borderLeft:`3px solid ${cc?.bd||'transparent'}`,borderRadius:cc?6:0}}>
-                <div style={{fontSize:9,fontWeight:600,color:'var(--g)',letterSpacing:1,textTransform:'uppercase',width:90,flexShrink:0,lineHeight:1.3}}>{f.l}</div>
+              <div key={f.k} className="esc-linha" style={{display:'flex',alignItems:'center',padding:'5px 8px',borderBottom:'1px solid var(--bd)',gap:9,opacity:isCafe?.5:1,background:cc?.bg||(isPregando?'rgba(239,68,68,.06)':''),borderLeft:`3px solid ${cc?.bd||'transparent'}`,borderRadius:cc?6:0}}>
+                <div className="esc-rot" style={{fontSize:9,fontWeight:600,color:'var(--g)',letterSpacing:1,textTransform:'uppercase',width:90,flexShrink:0,lineHeight:1.3}}>{f.l}</div>
                 {isCafe
                   ? <div style={{flex:1,fontSize:12,color:'var(--yel)'}}>☕ Café e Conexão</div>
                   : <>
@@ -590,11 +590,11 @@ export default function EscalaCulto() {
           return (
             <>
               {/* seletor de datas — dias em pílula */}
-              <div style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
+              <div className="h-scroll" style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
                 {cultosMes.map(c=>{
                   const on = sel && slotId(sel)===slotId(c)
                   return (
-                    <button key={slotId(c)} onClick={()=>setSelSlot(slotId(c))} style={{
+                    <button key={slotId(c)} ref={on?centralizarNaFileira:undefined} onClick={()=>setSelSlot(slotId(c))} style={{
                       background: on?'var(--cy)':(c.cancelado?'rgba(214,69,69,.08)':'var(--s1)'),
                       color: on?'#fff':(c.cancelado?'var(--red)':(c.esp?'var(--cy)':'var(--gl)')),
                       border:`1px solid ${on?'var(--cy)':(c.cancelado?'rgba(214,69,69,.3)':(c.esp?'var(--cgl)':'var(--bd)'))}`,

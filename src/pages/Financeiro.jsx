@@ -1850,7 +1850,7 @@ function VisaoGlobal({ ano }) {
                             background: deu ? 'rgba(52,179,122,.14)' : 'rgba(239,91,91,.1)',
                             border: `1px solid ${deu ? 'rgba(52,179,122,.4)' : 'rgba(239,91,91,.3)'}`,
                           }}>
-                            <span style={{ fontSize: 10, fontWeight: 700, color: deu ? '#4ecb93' : 'var(--red)' }}>{rotuloMesCurto(ym)}</span>
+                            <span style={{ fontSize: 10, fontWeight: 700, color: deu ? 'var(--grn)' : 'var(--red)' }}>{rotuloMesCurto(ym)}</span>
                             <span style={{ fontSize: 9.5, color: deu ? 'var(--tx)' : 'var(--red)' }}>{deu ? fmt(v) : 'pendente'}</span>
                           </div>
                         )
@@ -1858,7 +1858,7 @@ function VisaoGlobal({ ano }) {
                     </div>
                   )}
                   <div style={{ fontSize: 10.5, color: 'var(--g)', marginTop: 8 }}>
-                    <span style={{ color: '#4ecb93' }}>■</span> dizimou · <span style={{ color: 'var(--red)' }}>■</span> faltou — na janela escolhida acima.
+                    <span style={{ color: 'var(--grn)' }}>■</span> dizimou · <span style={{ color: 'var(--red)' }}>■</span> faltou — na janela escolhida acima.
                   </div>
                 </div>
               )}

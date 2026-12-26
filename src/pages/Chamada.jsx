@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { dbInsert, dbUpdate, dbUpsert, dbDelete, getToken } from '../lib/supabase.js'
-import { Card, CardHeader, CardBody, Btn, Tag, Modal, FG, Empty } from '../components/UI.jsx'
+import { Card, CardHeader, CardBody, Btn, Tag, Modal, FG, Empty, centralizarNaFileira } from '../components/UI.jsx'
 import { isAdmin, getCultosOrdenados, cultoNomeDe, cultoLabelDe, getSabDom, MESES } from '../lib/utils.js'
 import { CalendarDays, UserPlus, Check, Search, GraduationCap, ClipboardCheck, Church, ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -214,7 +214,7 @@ export default function Chamada({ soEB = false }) {
 
       {/* classe (só EB e matrícula usam classe) */}
       {modo !== 'culto' && (
-        <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 12 }}>
+        <div className="h-scroll" style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 12 }}>
           {CLASSES.map(c => (
             <button key={c} onClick={() => setClasse(c)} style={pill(classe === c)}>{c}</button>
           ))}
@@ -392,12 +392,12 @@ function Culto({ ativos }) {
         <Empty icon="⛪" text={`Nenhum culto em ${MESES[mes]}. Monte a escala em Cultos → Registro de Culto.`} />
       ) : (
         <>
-          <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 12 }}>
+          <div className="h-scroll" style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 12 }}>
             {cultos.map(c => {
               const di = iso(c.data)
               const on = sel && iso(sel.data) === di && cultoNomeDe(sel) === cultoNomeDe(c)
               return (
-                <button key={di + cultoNomeDe(c)} onClick={() => setSelData(di)} style={cultoPill(on, !!c.esp)}>
+                <button key={di + cultoNomeDe(c)} ref={on ? centralizarNaFileira : undefined} onClick={() => setSelData(di)} style={cultoPill(on, !!c.esp)}>
                   <span style={{ fontSize: 10, opacity: .75, display: 'block' }}>{diaMes(di)}</span>
                   {c.esp ? `⭐ ${c.esp.nome}` : cultoLabelDe(c)}
                 </button>
@@ -721,7 +721,7 @@ const segBtn = (on, cor) => ({
   fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
 })
 const pill = (on) => ({
-  background: on ? 'var(--cy)' : 'var(--s1)', color: on ? '#04201d' : 'var(--gl)',
+  background: on ? 'var(--cy)' : 'var(--s1)', color: on ? '#fff' : 'var(--gl)',
   border: `1px solid ${on ? 'var(--cy)' : 'var(--bd)'}`, borderRadius: 999, padding: '8px 15px',
   fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0,
 })
@@ -734,10 +734,10 @@ const linha = (presente) => ({
 const avatar = (cor) => ({ width: 40, height: 40, borderRadius: '50%', background: cor, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0 })
 const marcaPresente = { width: 34, height: 34, borderRadius: '50%', border: '2px solid var(--grn)', background: 'rgba(52,179,122,.14)', color: 'var(--grn)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }
 const marcaFalta = { fontSize: 12, fontWeight: 800, color: '#fff', background: 'var(--red)', padding: '7px 13px', borderRadius: 999, flexShrink: 0 }
-const btnSalvar = { width: '100%', background: 'var(--cy)', color: '#04201d', border: 'none', borderRadius: 16, padding: '15px', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 10px 24px -10px var(--cy)' }
+const btnSalvar = { width: '100%', background: 'var(--cy)', color: '#fff', border: 'none', borderRadius: 16, padding: '15px', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', cursor: 'pointer', boxShadow: '0 10px 24px -10px var(--cy)' }
 const navBtn = { width: 40, height: 40, borderRadius: 12, background: 'var(--s1)', border: '1px solid var(--bd)', color: 'var(--gl)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }
 const cultoPill = (on, esp) => ({
-  background: on ? 'var(--cy)' : 'var(--s1)', color: on ? '#04201d' : (esp ? 'var(--cy)' : 'var(--gl)'),
+  background: on ? 'var(--cy)' : 'var(--s1)', color: on ? '#fff' : (esp ? 'var(--cy)' : 'var(--gl)'),
   border: `1px solid ${on ? 'var(--cy)' : (esp ? 'var(--cgl)' : 'var(--bd)')}`, borderRadius: 14, padding: '7px 13px',
   fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, textAlign: 'center', lineHeight: 1.3,
 })

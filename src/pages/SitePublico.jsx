@@ -221,7 +221,7 @@ function EnquadroModal({ src, ratio, rotulo, px0, py0, onSalvar, onFechar }) {
           {btnPre('⬇ Base', 50, 100)}
           <div style={{ flex: 1 }}></div>
           <button onClick={onFechar} style={{ padding: '10px 16px', borderRadius: 9, border: '1px solid var(--bd)', background: 'transparent', color: 'var(--gl)', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}>Cancelar</button>
-          <button onClick={() => onSalvar(px, py)} style={{ padding: '10px 18px', borderRadius: 9, border: 'none', background: 'var(--cy)', color: '#04211f', cursor: 'pointer', fontSize: 13, fontWeight: 800, fontFamily: 'inherit' }}>Aplicar enquadramento</button>
+          <button onClick={() => onSalvar(px, py)} style={{ padding: '10px 18px', borderRadius: 9, border: 'none', background: 'var(--cy)', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 800, fontFamily: 'inherit' }}>Aplicar enquadramento</button>
         </div>
       </div>
     </div>
@@ -820,7 +820,7 @@ const st = {
   itemUpload: { position: 'absolute', right: 3, bottom: 3, width: 24, height: 24, borderRadius: 6, background: 'rgba(10,14,18,.85)', border: '1px solid var(--bd)', color: 'var(--gl)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' },
   itemAcoes: { display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 },
   btnAdd: { display: 'flex', alignItems: 'center', gap: 7, background: 'transparent', border: '1.5px dashed var(--bd)', borderRadius: 10, padding: '9px 14px', color: 'var(--gl)', cursor: 'pointer', fontSize: 12.5, fontWeight: 600, fontFamily: 'inherit' },
-  btnSalvar: { display: 'flex', alignItems: 'center', gap: 8, background: 'var(--cy)', color: '#04211f', border: 'none', borderRadius: 10, padding: '11px 20px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
+  btnSalvar: { display: 'flex', alignItems: 'center', gap: 8, background: 'var(--cy)', color: '#fff', border: 'none', borderRadius: 10, padding: '11px 20px', fontSize: 13, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
   btnGhost: { display: 'flex', alignItems: 'center', gap: 7, border: '1px solid var(--bd)', borderRadius: 10, padding: '10px 14px', color: 'var(--gl)', fontSize: 12.5, fontWeight: 600 },
   dica: { fontSize: 11.5, color: 'var(--g)', marginTop: 4 },
 }

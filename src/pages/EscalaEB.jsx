@@ -5,7 +5,7 @@ import ConfDot, { statusConf, corConf } from '../components/ConfDot.jsx'
 import { useStore } from '../lib/store.jsx'
 import { dbUpsert, dbInsert, dbDelete, getToken } from '../lib/supabase.js'
 import { MESES, getSabDom, fmtBR, isCafeConexao, isAdmin, waLink, MSG_EB, nomeDisp } from '../lib/utils.js'
-import { Tabs, MonthNav, Btn, BtnGroup, Modal, FormGrid, FG, Menu } from '../components/UI.jsx'
+import { Tabs, MonthNav, Btn, BtnGroup, Modal, FormGrid, FG, Menu, centralizarNaFileira } from '../components/UI.jsx'
 import { Plus, Trash2, FileDown, Save, Sparkles, Map, Send, Check, Mail, MessageCircle, Printer } from 'lucide-react'
 import LicoesEB from '../components/LicoesEB.jsx'
 import ChamadaEB from './Chamada.jsx'
@@ -393,11 +393,11 @@ export default function EscalaEB() {
         const diaMes = (d) => { const s=d.toISOString().slice(0,10); const[,mm,dd]=s.split('-'); return `${dd}/${mm}` }
         return (
         <>
-          <div style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
+          <div className="h-scroll" style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
             {sabs.map((d,i)=>{
               const on = i===si; const cafe = isCafeConexao(d)
               return (
-                <button key={i} onClick={()=>setSelSab(i)} style={{
+                <button key={i} ref={on?centralizarNaFileira:undefined} onClick={()=>setSelSab(i)} style={{
                   background:on?'var(--cy)':(cafe?'rgba(245,158,11,.08)':'var(--s1)'),
                   color:on?'#fff':(cafe?'var(--yel)':'var(--gl)'),
                   border:`1px solid ${on?'var(--cy)':(cafe?'rgba(245,158,11,.35)':'var(--bd)')}`,
@@ -431,7 +431,7 @@ export default function EscalaEB() {
             })
             const repetida = s.aula_id ? ondeJaFoiDada(s.aula_id, k) : []
             return (
-              <div key={cl} style={{background:ccEB?.bg||'var(--s1)',border:'1px solid var(--bd)',borderLeft:`3px solid ${ccEB?.bd||'var(--cgl)'}`,borderRadius:10,padding:'9px 11px',opacity:podeEditar?1:.7}}>
+              <div key={cl} style={{background:ccEB?`linear-gradient(${ccEB.bg},${ccEB.bg}), var(--s1)`:'var(--s1)',boxShadow:'var(--sh-1)',border:'1px solid var(--bd)',borderLeft:`3px solid ${ccEB?.bd||'var(--cgl)'}`,borderRadius:10,padding:'9px 11px',opacity:podeEditar?1:.7}}>
                 <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:7}}>
                   <span style={{fontSize:13.5,fontWeight:800,color:'var(--w)'}}>📖 {cl}</span>
                   {!profs.length && <span style={{background:'rgba(239,68,68,.1)',color:'var(--red)',fontSize:9,padding:'2px 7px',borderRadius:99,fontWeight:600}}>sem prof. cadastrado</span>}

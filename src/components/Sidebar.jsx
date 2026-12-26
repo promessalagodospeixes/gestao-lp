@@ -248,6 +248,7 @@ export default function Sidebar({ page, setPage, user, logout, open }) {
               return (
                 <div
                   key={item.id}
+                  className={active ? '' : 'nav-item'}
                   style={{ ...styles.navItem, ...(active ? styles.navActive : {}) }}
                   onClick={() => setPage(item.id)}
                 >
@@ -276,7 +277,7 @@ export default function Sidebar({ page, setPage, user, logout, open }) {
           }
           .gestao-sidebar.sidebar-open {
             transform: translateX(0) !important;
-            box-shadow: 4px 0 24px rgba(0,0,0,.5);
+            box-shadow: 8px 0 40px -12px rgba(16,24,32,.45);
           }
         }
       `}</style>
@@ -292,10 +293,10 @@ const styles = {
   userName: { fontSize:13, fontWeight:700, color:'var(--w)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' },
   userRole: { fontSize:11, color:'var(--g)', textTransform:'capitalize' },
   nav: { padding:'8px 0', flex:1 },
-  navSec: { padding:'14px 16px 4px', fontSize:10.5, fontWeight:700, color:'#5b646e', letterSpacing:'.13em', textTransform:'uppercase' },
-  navItem: { display:'flex', alignItems:'center', gap:11, padding:'9px 12px', margin:'1px 8px', borderRadius:10, cursor:'pointer', fontSize:13.5, fontWeight:500, color:'var(--gl)', transition:'all .15s' },
+  navSec: { padding:'16px 18px 5px', fontSize:10.5, fontWeight:700, color:'var(--g)', letterSpacing:'.13em', textTransform:'uppercase' },
+  navItem: { display:'flex', alignItems:'center', gap:11, padding:'9px 12px', margin:'1px 8px', borderRadius:10, cursor:'pointer', fontSize:13.5, fontWeight:500, color:'var(--tx)', transition:'background .15s, color .15s' },
   navBadge: { background:'#f0883e', color:'#1a1005', fontSize:10, fontWeight:700, padding:'1px 6px', borderRadius:99, minWidth:16, textAlign:'center' },
   navActive: { background:'var(--cdim)', color:'var(--cy)', fontWeight:600, boxShadow:'inset 3px 0 0 var(--cy)' },
   bot: { padding:'12px 16px', borderTop:'1px solid var(--bd)' },
-  logoutBtn: { width:'100%', padding:'9px', background:'transparent', border:'1px solid rgba(255,255,255,.1)', color:'var(--g)', borderRadius:9, cursor:'pointer', fontSize:12.5, fontWeight:600, fontFamily:'inherit', transition:'all .15s', display:'flex', alignItems:'center', justifyContent:'center', gap:7 },
+  logoutBtn: { width:'100%', padding:'9px', background:'var(--s1)', border:'1px solid var(--bd)', color:'var(--gl)', borderRadius:9, cursor:'pointer', fontSize:12.5, fontWeight:600, fontFamily:'inherit', transition:'all .15s', display:'flex', alignItems:'center', justifyContent:'center', gap:7 },
 }

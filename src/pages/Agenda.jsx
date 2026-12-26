@@ -43,7 +43,7 @@ function CaixaLinha({ label, checked, onClick }) {
     <div onClick={onClick} style={{ display:'flex', alignItems:'center', gap:9, padding:'6px 3px', cursor:'pointer', fontSize:12.5, color:'var(--tx)' }}>
       <span style={{ width:17, height:17, borderRadius:5, flexShrink:0, border:`1.5px solid ${checked?'var(--cy)':'var(--bd)'}`,
         background:checked?'var(--cy)':'transparent', display:'flex', alignItems:'center', justifyContent:'center',
-        color:'#04211f', fontSize:12, fontWeight:900 }}>{checked?'✓':''}</span>
+        color:'#fff', fontSize:12, fontWeight:900 }}>{checked?'✓':''}</span>
       {label}
     </div>
   )

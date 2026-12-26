@@ -12,10 +12,10 @@ const ddmm = (iso) => { if (!iso) return '—'; const [a, m, d] = iso.slice(0, 1
 
 // estágios de cuidado
 const STATUS = {
-  fiel: { label: 'Fiel', cor: '#4ecb93', bg: 'rgba(52,179,122,.12)', bd: 'rgba(52,179,122,.3)' },
+  fiel: { label: 'Fiel', cor: 'var(--grn)', bg: 'rgba(52,179,122,.12)', bd: 'rgba(52,179,122,.3)' },
   esfriando: { label: 'Esfriando', cor: '#d8a24a', bg: 'rgba(216,162,74,.12)', bd: 'rgba(216,162,74,.3)' },
   sumiu: { label: 'Sumiu', cor: '#ef5b5b', bg: 'rgba(239,91,91,.12)', bd: 'rgba(239,91,91,.3)' },
-  convidado: { label: 'Convidado', cor: '#2bb8b0', bg: 'rgba(43,184,176,.12)', bd: 'rgba(43,184,176,.3)' },
+  convidado: { label: 'Convidado', cor: 'var(--cy)', bg: 'rgba(43,184,176,.12)', bd: 'rgba(43,184,176,.3)' },
 }
 const ORDEM = { sumiu: 0, esfriando: 1, convidado: 2, fiel: 3 }
 
@@ -101,7 +101,7 @@ export default function Frequencia() {
 
   const Chip = ({ id, children }) => (
     <button onClick={() => setFiltro(id)} style={{
-      background: filtro === id ? 'var(--cy)' : 'var(--s1)', color: filtro === id ? '#04201d' : 'var(--gl)',
+      background: filtro === id ? 'var(--cy)' : 'var(--s1)', color: filtro === id ? '#fff' : 'var(--gl)',
       border: `1px solid ${filtro === id ? 'var(--cy)' : 'var(--bd)'}`, borderRadius: 999, padding: '7px 13px',
       fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', flexShrink: 0,
     }}>{children}</button>
@@ -122,7 +122,7 @@ export default function Frequencia() {
           style={{ background: 'transparent', border: 'none', color: 'var(--w)', fontSize: 13.5, flex: 1 }} />
       </div>
 
-      <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 14 }}>
+      <div className="h-scroll" style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 14 }}>
         <Chip id="atencao">⚠ Atenção ({resumo.sumiu + resumo.esfriando})</Chip>
         <Chip id="todos">Todos ({stats.length})</Chip>
         <Chip id="fiel">Fiéis ({resumo.fiel})</Chip>
@@ -154,7 +154,7 @@ export default function Frequencia() {
                 <span style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.3px', color: st.cor, background: st.bg, border: `1px solid ${st.bd}`, borderRadius: 8, padding: '4px 8px', flexShrink: 0 }}>{st.label}</span>
                 {m.tel && (
                   <a href={waLink(m.tel, msgPara(m.nome, status))} target="_blank" rel="noreferrer"
-                    style={{ width: 36, height: 36, borderRadius: '50%', background: 'rgba(52,179,122,.14)', border: '1px solid rgba(52,179,122,.35)', color: '#4ecb93', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, textDecoration: 'none' }}
+                    style={{ width: 36, height: 36, borderRadius: '50%', background: 'rgba(52,179,122,.14)', border: '1px solid rgba(52,179,122,.35)', color: 'var(--grn)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, textDecoration: 'none' }}
                     title="Chamar no WhatsApp"><MessageCircle size={17} /></a>
                 )}
               </div>
@@ -167,8 +167,8 @@ export default function Frequencia() {
         <CardBody style={{ padding: 14, fontSize: 11.5, color: 'var(--g)', lineHeight: 1.6 }}>
           <b style={{ color: 'var(--gl)' }}>Como lemos:</b> <span style={{ color: '#ef5b5b' }}>Sumiu</span> = 4+ faltas seguidas ou menos de 30% de presença ·
           <span style={{ color: '#d8a24a' }}> Esfriando</span> = 2+ faltas seguidas ou menos de 60% ·
-          <span style={{ color: '#4ecb93' }}> Fiel</span> = presença alta ·
-          <span style={{ color: '#2bb8b0' }}> Convidado</span> = visitante a conquistar. O botão verde abre o WhatsApp com uma mensagem pronta (dá pra editar antes de enviar).
+          <span style={{ color: 'var(--grn)' }}> Fiel</span> = presença alta ·
+          <span style={{ color: 'var(--cy)' }}> Convidado</span> = visitante a conquistar. O botão verde abre o WhatsApp com uma mensagem pronta (dá pra editar antes de enviar).
         </CardBody>
       </Card>
     </div>

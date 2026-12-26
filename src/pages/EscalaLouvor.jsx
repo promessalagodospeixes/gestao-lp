@@ -8,7 +8,7 @@ import { useStore } from '../lib/store.jsx'
 import { dbUpsert, dbInsert, dbDelete, dbUpdate, getToken } from '../lib/supabase.js'
 import { podeExcluirOuSolicitar } from '../lib/solicitacoes.js'
 import { getSabDom, getCultosOrdenados, cultoNomeDe, cultoLabelDe, fmtBR, isCafeConexao, normalizar, waLink, MSG_LV, MSG_GRUPO_LV, MESES, primeiroUltimo, nomeDisp, isAdmin, grupoFuncao } from '../lib/utils.js'
-import { MonthNav, Btn, BtnGroup, Modal, FormGrid, FG, Tag, Menu } from '../components/UI.jsx'
+import { MonthNav, Btn, BtnGroup, Modal, FormGrid, FG, Tag, Menu, centralizarNaFileira } from '../components/UI.jsx'
 import { Plus, Trash2, FileDown, Sparkles, Map, Check, ChevronRight, Minus, Mail, MessageCircle, Printer, Music4, Sun, Moon, Guitar, Users, ClipboardList, Pencil, Lock, Unlock } from 'lucide-react'
 
 // As seções agora são DINÂMICAS, montadas a partir do Registro de Funções:
@@ -1226,11 +1226,11 @@ export default function EscalaLouvor() {
         const diaMes = (dt) => { const s=dt.toISOString().slice(0,10); const[,mm,dd]=s.split('-'); return `${dd}/${mm}` }
         return (
           <>
-            <div style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
+            <div className="h-scroll" style={{display:'flex',gap:7,overflowX:'auto',paddingBottom:6,marginBottom:14}}>
               {cultosLv.map(c=>{
                 const on = sel && slotId(sel)===slotId(c)
                 return (
-                  <button key={slotId(c)} onClick={()=>setSelSlotLv(slotId(c))} style={{
+                  <button key={slotId(c)} ref={on?centralizarNaFileira:undefined} onClick={()=>setSelSlotLv(slotId(c))} style={{
                     background:on?'var(--cy)':'var(--s1)', color:on?'#fff':(c.esp?'var(--cy)':'var(--gl)'),
                     border:`1px solid ${on?'var(--cy)':(c.esp?'var(--cgl)':'var(--bd)')}`,
                     borderRadius:14,padding:'7px 13px',fontSize:12.5,fontWeight:700,whiteSpace:'nowrap',cursor:'pointer',fontFamily:'inherit',flexShrink:0,textAlign:'center',lineHeight:1.3,

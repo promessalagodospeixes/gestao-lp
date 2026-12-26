@@ -68,6 +68,6 @@ const st = {
   texto: { fontSize: 13, color: 'var(--tx)', lineHeight: 1.7, margin: '10px 0 20px', textAlign: 'center' },
   input: { width: '100%', background: 'var(--bg)', border: '1px solid var(--bd)', borderRadius: 9, padding: '12px 13px', color: 'var(--w)', fontSize: 14, fontFamily: 'inherit', marginBottom: 10, outline: 'none' },
   erro: { background: 'rgba(239,68,68,.1)', border: '1px solid rgba(239,68,68,.4)', color: 'var(--red)', borderRadius: 8, padding: '9px 12px', fontSize: 12.5, marginBottom: 10 },
-  botao: { width: '100%', background: 'var(--cy)', color: '#04211f', border: 'none', borderRadius: 10, padding: 14, fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
+  botao: { width: '100%', background: 'var(--cy)', color: '#fff', border: 'none', borderRadius: 10, padding: 14, fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' },
   dica: { fontSize: 11.5, color: 'var(--g)', textAlign: 'center', marginTop: 14, lineHeight: 1.6 },
 }

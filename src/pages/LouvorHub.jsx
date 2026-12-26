@@ -13,7 +13,7 @@ export default function LouvorHub() {
   ]
   return (
     <div>
-      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4, marginBottom: 18, borderBottom: '1px solid var(--bd)' }}>
+      <div className="h-scroll" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4, marginBottom: 18, borderBottom: '1px solid var(--bd)' }}>
         {TABS.map(t => {
           const on = aba === t.id; const Ic = t.icon
           return (

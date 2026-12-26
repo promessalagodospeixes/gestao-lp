@@ -422,13 +422,13 @@ O link que já foi enviado deixa de funcionar.`)) return
       {lista.length === 0 ? <Empty icon="👥" text="Nenhum membro encontrado." /> : lista.map(m => {
         const open = aberto === m.id
         return (
-          <div key={m.id} style={{ background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 10, padding: '12px 15px', marginBottom: 8 }}>
+          <div key={m.id} style={{ background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 14, padding: '12px 15px', marginBottom: 8, boxShadow: 'var(--sh-1)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
               <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--s2)', border: '2px solid var(--bd)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 12, color: 'var(--cy)', flexShrink: 0 }}>{m.nome[0]}</div>
               <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => setAberto(open ? null : m.id)}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--w)', display: 'flex', alignItems: 'center', gap: 5, opacity: m.ativo === false ? 0.55 : 1 }}>
                   <ChevronRight size={13} style={{ color: 'var(--g)', flexShrink: 0, transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</span>
+                  <span className="nome-quebra" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginTop: 3 }}>
                   <Tag color={m.situacao === 'Membro' ? 'cyan' : m.situacao === 'Convidado' ? 'green' : 'gray'}>{m.situacao}</Tag>

@@ -9,9 +9,9 @@
   --bd:  rgba(18,26,33,.12);  /* bordas sutis escuras sobre claro */
 
   /* acento único — teal (um pouco mais fundo p/ contraste no branco) */
-  --cy:   #159488;
-  --cdim: rgba(21,148,136,.10);
-  --cgl:  rgba(21,148,136,.30);
+  --cy:   #0f857a;
+  --cdim: rgba(15,133,122,.10);
+  --cgl:  rgba(15,133,122,.30);
 
   /* texto — escuro sobre claro */
   --w:  #141a21;   /* títulos */
@@ -21,11 +21,15 @@
 
   /* estados — tons que contrastam no claro */
   --red: #d64545;
-  --grn: #2a9d6f;
+  --grn: #1e875d;
   --yel: #b07d26;
 
   /* fundo de campos de formulário */
   --field: #ffffff;
+
+  /* sombras suaves (tema claro) */
+  --sh-1: 0 1px 2px rgba(18,26,33,.05), 0 6px 18px -10px rgba(18,26,33,.14);
+  --sh-2: 0 18px 44px -18px rgba(18,26,33,.30);
 
   --font-display: 'Manrope', sans-serif;
   --font-body:    'Inter', sans-serif;
@@ -43,7 +47,7 @@ html, body, #root {
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(18,26,33,.18); border-radius: 6px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--cy); }
 
 @keyframes loadingBar {
@@ -114,8 +118,12 @@ html, body, #root {
   font-size: 13px;
   font-weight: 600;
   z-index: 9999;
-  box-shadow: 0 12px 32px -12px rgba(0,0,0,.6);
+  box-shadow: var(--sh-2);
   animation: toastIn 0.3s ease;
+}
+/* no celular o aviso sobe para não ficar atrás da barra de baixo */
+@media (max-width: 768px) {
+  .toast { left: 14px; right: 14px; bottom: calc(82px + env(safe-area-inset-bottom)); text-align: center; }
 }
 
 input, select, textarea {
@@ -133,6 +141,46 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus { border-color: var(--cy); box-shadow: 0 0 0 3px var(--cdim); }
 select option { background: var(--field); }
+/* seta própria nos campos de escolha (a seta padrão do navegador é datada) */
+select:not([multiple]) {
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23566069' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 9px center !important;
+  background-size: 12px !important;
+  padding-right: 27px !important;
+  text-overflow: ellipsis;
+}
+select:disabled { opacity: .75; }
+::placeholder { color: #9aa3ad; }
+
+/* toque e foco */
+button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
+button { transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s, transform .08s; }
+button:not(:disabled):active { transform: scale(.975); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--cgl); outline-offset: 2px; }
+@media (hover: hover) {
+  .btn-cyan:not(:disabled):hover, .btn-green:not(:disabled):hover { filter: brightness(1.07); box-shadow: 0 6px 16px -8px rgba(15,133,122,.7); }
+  .btn-outline:not(:disabled):hover { background: var(--s2) !important; border-color: rgba(18,26,33,.22) !important; }
+  .btn-danger:not(:disabled):hover { background: rgba(214,69,69,.08) !important; }
+  .btn-wa:not(:disabled):hover { background: rgba(30,135,93,.16) !important; }
+  .ui-tab:hover { color: var(--tx) !important; }
+  .nav-item:hover { background: var(--s2); color: var(--w); }
+}
+/* fileiras que rolam de lado (abas, dias do mês): sem barra de rolagem aparente */
+.h-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+.h-scroll::-webkit-scrollbar { display: none; }
+
+/* janelas (modais) */
+@keyframes ovIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes moIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+.ui-ov { animation: ovIn .16s ease both; }
+.ui-mo { animation: moIn .22s cubic-bezier(.2,.7,.2,1) both; }
+@media (max-width: 640px) {
+  .ui-ov { align-items: flex-end !important; }
+  .ui-mo { width: 100% !important; max-width: 100% !important; border-radius: 20px 20px 0 0 !important; max-height: 90dvh !important; padding: 20px 16px calc(18px + env(safe-area-inset-bottom)) !important; }
+}
+@media (prefers-reduced-motion: reduce) { .ui-ov, .ui-mo { animation: none; } }
 textarea { resize: vertical; min-height: 70px; }
 label { font-size: 11px; color: var(--g); letter-spacing: .3px; text-transform: none; font-weight: 600; }
 
@@ -157,6 +205,13 @@ label { font-size: 11px; color: var(--g); letter-spacing: .3px; text-transform: 
   input.escala-nome { font-size: 13px !important; }
   /* com a letra maior, as linhas apertadas passam a quebrar em vez de estourar */
   .linha-campos { flex-wrap: wrap !important; }
+  /* nomes compridos quebram em duas linhas em vez de ficarem cortados com "..." */
+  .nome-quebra { white-space: normal !important; overflow: visible !important; line-height: 1.25; }
+  /* escala do culto: o nome da função vai para cima do campo, para o nome da
+     pessoa caber inteiro em vez de ficar cortado */
+  .esc-linha { flex-wrap: wrap; row-gap: 3px !important; padding-top: 7px !important; padding-bottom: 7px !important; }
+  .esc-linha > .esc-rot { width: 100% !important; font-size: 9.5px !important; }
+  .esc-linha > select { flex: 1 1 0 !important; min-width: 0; }
 }
 
 /* Quadros largos (Mapa Geral): tabela no computador, cartões empilhados no

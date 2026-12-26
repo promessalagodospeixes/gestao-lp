@@ -148,7 +148,7 @@ export default function Layout() {
       {/* Mobile overlay */}
       {sideOpen && (
         <div onClick={() => setSideOpen(false)}
-          style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.6)', zIndex:150 }} />
+          style={{ position:'fixed', inset:0, background:'rgba(16,24,32,.45)', backdropFilter:'blur(2px)', WebkitBackdropFilter:'blur(2px)', zIndex:150 }} />
       )}
 
       <div className="no-print">
@@ -163,8 +163,8 @@ export default function Layout() {
 
       <div style={{ flex:1, display:'flex', flexDirection:'column', marginLeft:'var(--sb-width, 232px)', overflow:'hidden' }}>
         {/* Topbar */}
-        <div className="no-print" style={styles.topbar}>
-          <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+        <div className="no-print gestao-topbar" style={styles.topbar}>
+          <div style={{ display:'flex', alignItems:'center', gap:12, minWidth:0, flex:1 }}>
             {/* no celular o menu fica fechado: a bolinha avisa que tem algo esperando */}
             <button onClick={() => setSideOpen(!sideOpen)} style={{ ...styles.menuBtn, position:'relative' }} className="mobile-only">
               <Menu size={20} strokeWidth={2} />
@@ -174,11 +174,11 @@ export default function Layout() {
                   alignItems:'center', justifyContent:'center', padding:'0 4px' }}>{pendencias}</span>
               )}
             </button>
-            <div style={styles.title}>{TITLES[page] || page}</div>
+            <div className="top-title" style={styles.title}>{TITLES[page] || page}</div>
           </div>
-          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:8, flexShrink:0, marginLeft:10 }}>
             <button onClick={() => setPage('perfil')} title="Meu Perfil" style={styles.perfilBtn}>
-              <User size={16} strokeWidth={1.75} /> Perfil
+              <User size={16} strokeWidth={1.75} /> <span className="perfil-txt">Perfil</span>
             </button>
             <span style={styles.badge}>{PERFIL_LABEL[user?.perfil] || ''}</span>
           </div>
@@ -197,13 +197,13 @@ export default function Layout() {
           return (
             <button key={id} onClick={() => { setPage(id); setSideOpen(false) }}
               style={{ ...styles.botItem, color: active ? 'var(--cy)' : 'var(--g)' }}>
-              <Ic size={21} strokeWidth={active ? 2.2 : 1.8} />
-              <span style={styles.botLabel}>{label}</span>
+              <span style={{ ...styles.botPill, background: active ? 'var(--cdim)' : 'transparent' }}><Ic size={20} strokeWidth={active ? 2.2 : 1.8} /></span>
+              <span style={{ ...styles.botLabel, fontWeight: active ? 700 : 600 }}>{label}</span>
             </button>
           )
         })}
         <button onClick={() => setSideOpen(true)} style={{ ...styles.botItem, color: sideOpen ? 'var(--cy)' : 'var(--g)', position: 'relative' }}>
-          <MoreHorizontal size={21} strokeWidth={1.8} />
+          <span style={{ ...styles.botPill, background: sideOpen ? 'var(--cdim)' : 'transparent' }}><MoreHorizontal size={20} strokeWidth={1.8} /></span>
           <span style={styles.botLabel}>Mais</span>
           {pendencias > 0 && (
             <span style={{ position: 'absolute', top: 2, right: '50%', marginRight: -22, background: '#f0883e', color: '#1a1005',
@@ -214,12 +214,12 @@ export default function Layout() {
 
       {/* Modal LGPD */}
       {showLgpd && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,.75)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}>
+        <div style={{ position:'fixed', inset:0, background:'rgba(16,24,32,.55)', backdropFilter:'blur(3px)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}>
           <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:16, padding:'28px 24px', maxWidth:480, width:'100%' }}>
             <div style={{ fontFamily:'var(--font-display)', fontWeight:800, fontSize:18, color:'var(--w)', letterSpacing:'-.01em', marginBottom:14 }}>Aviso de Privacidade</div>
             <div style={{ fontSize:13, color:'var(--tx)', lineHeight:1.8, marginBottom:18 }}>
               <p style={{ marginBottom:10 }}>
-                <strong style={{ color:'var(--w)' }}>Uso de Imagem:</strong> Ao participar das atividades da Igreja Promessa Lago dos Peixes, você concorda que fotos e vídeos poderão ser tirados durante os cultos e eventos para <strong>registro interno</strong> e <strong>divulgação nas redes sociais</strong> da igreja.
+                <strong style={{ color:'var(--w)' }}>Uso de Imagem:</strong> Ao participar das atividades da Promessa Lago dos Peixes, você concorda que fotos e vídeos poderão ser tirados durante os cultos e eventos para <strong>registro interno</strong> e <strong>divulgação nas redes sociais</strong> da igreja.
               </p>
               <p style={{ marginBottom:10 }}>
                 <strong style={{ color:'var(--w)' }}>Dados Pessoais (LGPD):</strong> Seus dados (nome, telefone, e-mail, CPF) são coletados exclusivamente para fins de gestão eclesiástica e comunicação interna. Não compartilhamos seus dados com terceiros.
@@ -229,7 +229,7 @@ export default function Layout() {
               </p>
             </div>
             <button onClick={aceitarLgpd}
-              style={{ background:'var(--cy)', color:'#04211f', border:'none', borderRadius:10, padding:'12px 20px', fontSize:13, fontWeight:800, cursor:'pointer', width:'100%', fontFamily:'inherit' }}>
+              style={{ background:'var(--cy)', color:'#fff', border:'none', borderRadius:10, padding:'12px 20px', fontSize:13, fontWeight:800, cursor:'pointer', width:'100%', fontFamily:'inherit' }}>
               Entendi e Concordo
             </button>
           </div>
@@ -242,15 +242,19 @@ export default function Layout() {
         @media (max-width: 768px) {
           :root { --sb-width: 0px !important; }
           .mobile-only { display: flex !important; }
+          .top-title { font-size: 18px !important; }
+          .gestao-topbar { padding-left: 16px !important; padding-right: 14px !important; min-height: 58px !important; }
           .gestao-content { padding: 14px !important; padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
           .mobile-botnav {
             display: flex;
             position: fixed; left: 0; right: 0; bottom: 0; z-index: 180;
-            background: var(--s1); border-top: 1px solid var(--bd);
+            background: rgba(255,255,255,.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid var(--bd); box-shadow: 0 -6px 20px -14px rgba(18,26,33,.35);
             padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
             justify-content: space-around; align-items: stretch;
           }
         }
+        @media (max-width: 420px) { .perfil-txt { display: none; } }
         @media (min-width: 769px) {
           .mobile-only { display: none !important; }
           :root { --sb-width: 232px; }
@@ -262,11 +266,12 @@ export default function Layout() {
 
 const styles = {
   topbar: { minHeight:64, background:'var(--s1)', borderBottom:'1px solid var(--bd)', display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 28px', paddingTop:'env(safe-area-inset-top)', flexShrink:0 },
-  title: { fontFamily:'var(--font-display)', fontWeight:800, fontSize:21, letterSpacing:'-.015em', color:'var(--w)' },
-  perfilBtn: { display:'flex', alignItems:'center', gap:8, height:38, padding:'0 14px', background:'transparent', border:'1px solid rgba(255,255,255,.1)', borderRadius:10, color:'var(--gl)', cursor:'pointer', fontSize:13, fontWeight:600, fontFamily:'inherit' },
+  title: { fontFamily:'var(--font-display)', fontWeight:800, fontSize:21, letterSpacing:'-.015em', color:'var(--w)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis', minWidth:0 },
+  perfilBtn: { display:'flex', alignItems:'center', gap:8, height:38, padding:'0 14px', background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:10, color:'var(--tx)', cursor:'pointer', fontSize:13, fontWeight:600, fontFamily:'inherit' },
   badge: { display:'flex', alignItems:'center', height:38, background:'var(--cdim)', color:'var(--cy)', fontSize:12, fontWeight:700, padding:'0 13px', borderRadius:10, letterSpacing:'.02em' },
   menuBtn: { background:'none', border:'none', color:'var(--gl)', cursor:'pointer', padding:'4px 4px 4px 0', alignItems:'center', justifyContent:'center' },
   content: { flex:1, overflowY:'auto', padding:24, WebkitOverflowScrolling:'touch' },
-  botItem: { flex:1, background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:3, padding:'4px 2px', minHeight:52 },
+  botItem: { flex:1, background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:2, padding:'3px 2px', minHeight:52 },
   botLabel: { fontSize:10.5, fontWeight:600, letterSpacing:'.01em' },
+  botPill: { display:'flex', alignItems:'center', justifyContent:'center', width:52, height:28, borderRadius:99, transition:'background .15s' },
 }

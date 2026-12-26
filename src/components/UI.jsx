@@ -17,14 +17,14 @@ export function Menu({ label = 'Opções', items = [], align = 'right' }) {
     <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
       <button onClick={() => setOpen(o => !o)} style={{
         display: 'inline-flex', alignItems: 'center', gap: 6, background: 'var(--s1)', border: '1px solid var(--bd)',
-        borderRadius: 11, color: 'var(--gl)', padding: '7px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+        borderRadius: 11, color: 'var(--tx)', padding: '8px 13px', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
       }}>
         {label} <span style={{ fontSize: 10, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span>
       </button>
       {open && (
         <div style={{
           position: 'absolute', top: 'calc(100% + 6px)', [align]: 0, zIndex: 60, minWidth: 210,
-          background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 12, boxShadow: '0 16px 40px -16px rgba(0,0,0,.4)', padding: 6,
+          background: 'var(--s1)', border: '1px solid var(--bd)', borderRadius: 12, boxShadow: 'var(--sh-2)', padding: 6,
         }}>
           {lista.map((it, i) => it === 'sep'
             ? <div key={i} style={{ height: 1, background: 'var(--bd)', margin: '5px 4px' }} />
@@ -46,8 +46,17 @@ export function Menu({ label = 'Opções', items = [], align = 'right' }) {
   )
 }
 
+// Numa fileira que rola de lado (dias do mês), traz o item escolhido para o meio
+// da fileira. Só mexe na rolagem horizontal da própria fileira, nunca na página.
+export function centralizarNaFileira(el) {
+  const p = el?.parentElement
+  if (!p) return
+  const desvio = el.getBoundingClientRect().left - p.getBoundingClientRect().left - (p.clientWidth - el.offsetWidth) / 2
+  p.scrollLeft += desvio
+}
+
 export function Card({ children, style }) {
-  return <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:18, overflow:'hidden', marginBottom:14, boxShadow:'0 1px 2px rgba(0,0,0,.18)', ...style }}>{children}</div>
+  return <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:18, overflow:'hidden', marginBottom:14, boxShadow:'var(--sh-1)', ...style }}>{children}</div>
 }
 
 export function CardHeader({ title, subtitle, actions }) {
@@ -77,11 +86,11 @@ export function FuncaoRow({ label, children }) {
 
 export function Btn({ children, onClick, variant='cyan', size='sm', style, disabled }) {
   const variants = {
-    cyan: { background:'var(--cy)', color:'#04211f', border:'none' },
-    outline: { background:'transparent', color:'var(--gl)', border:'1px solid rgba(255,255,255,.12)' },
-    danger: { background:'transparent', color:'var(--red)', border:'1px solid rgba(239,91,91,.4)' },
-    green: { background:'var(--grn)', color:'#04211f', border:'none' },
-    wa: { background:'rgba(52,179,122,.12)', color:'#4ecb93', border:'1px solid rgba(52,179,122,.35)' },
+    cyan: { background:'var(--cy)', color:'#fff', border:'none' },
+    outline: { background:'var(--s1)', color:'var(--tx)', border:'1px solid var(--bd)' },
+    danger: { background:'var(--s1)', color:'var(--red)', border:'1px solid rgba(214,69,69,.4)' },
+    green: { background:'var(--grn)', color:'#fff', border:'none' },
+    wa: { background:'rgba(30,135,93,.09)', color:'var(--grn)', border:'1px solid rgba(30,135,93,.32)' },
   }
   const sizes = {
     xs: { padding:'5px 10px', fontSize:11 },
@@ -92,7 +101,8 @@ export function Btn({ children, onClick, variant='cyan', size='sm', style, disab
     <button
       onClick={onClick}
       disabled={disabled}
-      style={{ fontFamily:'inherit', fontWeight:700, borderRadius:11, whiteSpace:'nowrap', cursor:disabled?'not-allowed':'pointer', opacity:disabled?.6:1, display:'inline-flex', alignItems:'center', gap:6, transition:'all .15s', ...variants[variant], ...sizes[size], ...style }}
+      className={`btn-${variant}`}
+      style={{ fontFamily:'inherit', fontWeight:700, borderRadius:11, whiteSpace:'nowrap', cursor:disabled?'not-allowed':'pointer', opacity:disabled?.55:1, display:'inline-flex', alignItems:'center', justifyContent:'center', gap:6, ...variants[variant], ...sizes[size], ...style }}
     >
       {children}
     </button>
@@ -142,14 +152,14 @@ export function MonthNav({ month, year, onPrev, onNext, onSetMonth, onSetYear, a
     </div>
   )
 }
-const selNav = { background:'var(--s2)', border:'1px solid rgba(255,255,255,.1)', color:'var(--w)', height:32, borderRadius:9, cursor:'pointer', fontSize:14, fontWeight:600, padding:'0 8px', width:'auto' }
-const navBtn = { background:'var(--s2)', border:'1px solid rgba(255,255,255,.1)', color:'var(--w)', width:32, height:32, borderRadius:9, cursor:'pointer', fontSize:15, display:'flex', alignItems:'center', justifyContent:'center' }
+const selNav = { background:'var(--s1)', border:'1px solid var(--bd)', color:'var(--w)', height:36, borderRadius:9, cursor:'pointer', fontSize:14, fontWeight:600, padding:'0 8px', width:'auto' }
+const navBtn = { background:'var(--s1)', border:'1px solid var(--bd)', color:'var(--tx)', width:36, height:36, borderRadius:10, cursor:'pointer', fontSize:17, fontFamily:'inherit', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center' }
 
 export function Tag({ children, color='gray' }) {
   const colors = {
     cyan: { background:'var(--cdim)', color:'var(--cy)', border:'1px solid var(--cgl)' },
-    gray: { background:'rgba(255,255,255,.06)', color:'var(--gl)', border:'1px solid rgba(255,255,255,.08)' },
-    green: { background:'rgba(52,179,122,.12)', color:'#4ecb93', border:'1px solid rgba(52,179,122,.3)' },
+    gray: { background:'var(--s2)', color:'var(--gl)', border:'1px solid var(--bd)' },
+    green: { background:'rgba(30,135,93,.10)', color:'var(--grn)', border:'1px solid rgba(30,135,93,.3)' },
     yellow: { background:'rgba(216,162,74,.12)', color:'var(--yel)', border:'1px solid rgba(216,162,74,.3)' },
     red: { background:'rgba(239,91,91,.12)', color:'var(--red)', border:'1px solid rgba(239,91,91,.3)' },
     orange: { background:'rgba(216,162,74,.12)', color:'var(--yel)', border:'1px solid rgba(216,162,74,.3)' },
@@ -190,8 +200,8 @@ export function Modal({ id, title, onClose, children, footer, wide }) {
     }
   }, [])
   return (
-    <div style={styles.ov} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div style={{ ...styles.mo, ...(wide ? { width:580 } : {}) }} onClick={(e) => e.stopPropagation()}>
+    <div className="ui-ov" style={styles.ov} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="ui-mo" style={{ ...styles.mo, ...(wide ? { width:580 } : {}) }} onClick={(e) => e.stopPropagation()}>
         <div style={styles.hdr}>
           <div style={styles.htitle}>{title}</div>
           <button style={styles.close} onClick={onClose}>✕</button>
@@ -203,11 +213,11 @@ export function Modal({ id, title, onClose, children, footer, wide }) {
   )
 }
 const styles = {
-  ov: { position:'fixed', inset:0, background:'rgba(0,0,0,.7)', backdropFilter:'blur(2px)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:500 },
-  mo: { background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:16, padding:24, width:520, maxWidth:'96vw', maxHeight:'92vh', overflowY:'auto', overscrollBehavior:'contain', WebkitOverflowScrolling:'touch', boxShadow:'0 30px 70px -30px rgba(0,0,0,.7)' },
+  ov: { position:'fixed', inset:0, background:'rgba(16,24,32,.48)', backdropFilter:'blur(3px)', WebkitBackdropFilter:'blur(3px)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:500 },
+  mo: { background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:18, padding:24, width:520, maxWidth:'96vw', maxHeight:'92vh', overflowY:'auto', overscrollBehavior:'contain', WebkitOverflowScrolling:'touch', boxShadow:'0 30px 70px -28px rgba(16,24,32,.5)' },
   hdr: { display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:18 },
   htitle: { fontFamily:'var(--font-display)', fontWeight:800, fontSize:18, letterSpacing:'-.01em', color:'var(--w)' },
-  close: { background:'none', border:'none', color:'var(--g)', fontSize:17, cursor:'pointer', padding:3 },
+  close: { background:'var(--s2)', border:'none', color:'var(--gl)', fontSize:13, cursor:'pointer', width:32, height:32, borderRadius:99, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, fontFamily:'inherit' },
 }
 
 export function Empty({ icon, text }) {
@@ -225,7 +235,7 @@ export function Divider() {
 
 export function StatCard({ label, value, sub, color }) {
   return (
-    <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:14, padding:'18px 20px' }}>
+    <div style={{ background:'var(--s1)', border:'1px solid var(--bd)', borderRadius:16, padding:'18px 20px', boxShadow:'var(--sh-1)' }}>
       <div style={{ fontSize:12, color:'var(--g)', letterSpacing:'.2px', fontWeight:600 }}>{label}</div>
       <div style={{ fontFamily:'var(--font-display)', fontWeight:800, fontSize:32, color:color||'var(--w)', lineHeight:1.1, marginTop:6, letterSpacing:'-.02em' }}>{value}</div>
       {sub && <div style={{ fontSize:12, color:'var(--g)', marginTop:3 }}>{sub}</div>}
@@ -235,12 +245,13 @@ export function StatCard({ label, value, sub, color }) {
 
 export function Tabs({ tabs, active, onChange }) {
   return (
-    <div style={{ display:'flex', borderBottom:'1px solid var(--bd)', marginBottom:16, gap:2, overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
+    <div className="h-scroll" style={{ display:'flex', borderBottom:'1px solid var(--bd)', marginBottom:16, gap:2, overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
       {tabs.map(t => (
         <div
           key={t.id}
           onClick={() => onChange(t.id)}
-          style={{ padding:'9px 15px', fontSize:12.5, fontWeight:600, cursor:'pointer', borderBottom:`2px solid ${active===t.id?'var(--cy)':'transparent'}`, color:active===t.id?'var(--cy)':'var(--g)', transition:'color .15s', flexShrink:0, whiteSpace:'nowrap' }}
+          className="ui-tab"
+          style={{ padding:'10px 14px', fontSize:13, fontWeight:active===t.id?700:600, cursor:'pointer', marginBottom:-1, borderBottom:`2px solid ${active===t.id?'var(--cy)':'transparent'}`, color:active===t.id?'var(--cy)':'var(--gl)', transition:'color .15s', flexShrink:0, whiteSpace:'nowrap' }}
         >
           {t.label}
         </div>

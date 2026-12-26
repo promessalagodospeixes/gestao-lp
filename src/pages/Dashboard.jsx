@@ -577,7 +577,7 @@ export default function Dashboard() {
             )
 
             return (
-              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:12,marginBottom:20}}>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:12,marginBottom:20}}>
 
                 {/* Meta de Membros */}
                 <Card title="Meta de Membros">
@@ -589,7 +589,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div style={{background:'var(--s2)',borderRadius:99,height:10,overflow:'hidden'}}>
-                    <div style={{width:`${pctMembros}%`,height:'100%',background:`linear-gradient(90deg, var(--cy), #00e5ff)`,borderRadius:99,transition:'width .5s'}} />
+                    <div style={{width:`${pctMembros}%`,height:'100%',background:`linear-gradient(90deg, var(--cy), #35bfae)`,borderRadius:99,transition:'width .5s'}} />
                   </div>
                   <div style={{display:'flex',justifyContent:'space-between',marginTop:6,fontSize:10,color:'var(--g)'}}>
                     <span>0</span><span>{Math.round(META_MEMBROS/2)}</span><span>{META_MEMBROS}</span>
