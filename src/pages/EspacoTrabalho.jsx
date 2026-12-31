@@ -493,6 +493,7 @@ function Tarefas({ d, nomeDe, eu, aviso, recarregar, abrir }) {
     </div>
   )
 }
+const botaoVaga = { width: 42, height: 42, flexShrink: 0, borderRadius: 10, border: '1px solid var(--bd)', background: 'var(--s1)', color: 'var(--g)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }
 const acaoBtn = { display: 'inline-flex', alignItems: 'center', gap: 4, border: '1px solid var(--bd)', background: 'var(--s1)', color: 'var(--tx)', borderRadius: 9, padding: '6px 10px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }
 
 function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso, abrirAnexo, apagarAnexo, fechar, salvo, recarregar }) {
@@ -501,6 +502,9 @@ function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso,
     titulo: tarefa.titulo || '', descricao: tarefa.descricao || '', responsaveis: (Array.isArray(tarefa.responsaveis) ? tarefa.responsaveis : []).map(Number),
     prazo: tarefa.prazo ? String(tarefa.prazo).slice(0, 10) : '', status: tarefa.status || 'fazer',
   })
+  // "Quem faz": um campo por pessoa; o botão + abre mais um campo.
+  const [vagas, setVagas] = useState(() => (f.responsaveis.length ? f.responsaveis.map(String) : ['']))
+  const trocarVaga = (n, v) => setVagas(vagas.map((x, k) => (k === n ? v : x)))
   const [salvando, setSalvando] = useState(false)
   const msgs = nova ? [] : d.mensagens.filter((m) => m.tarefa_id === tarefa.id)
   const podeApagar = !nova && (gerencio || Number(tarefa.criado_por_id) === eu)
@@ -508,7 +512,7 @@ function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso,
   const salvar = async () => {
     if (!f.titulo.trim()) { aviso('⚠ Escreva o que precisa ser feito.'); return }
     setSalvando(true)
-    const r = await espaco('et_tarefa_salvar', { quadro_id: quadroId, id: tarefa.id, ...f })
+    const r = await espaco('et_tarefa_salvar', { quadro_id: quadroId, id: tarefa.id, ...f, responsaveis: vagas.filter(Boolean).map(Number) })
     setSalvando(false)
     if (r?.erro) { aviso('⚠ ' + r.erro); return }
     aviso(`✅ Tarefa salva${r.avisados ? ` — ${r.avisados} pessoa(s) avisada(s) por e-mail` : ''}.`)
@@ -534,19 +538,24 @@ function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso,
           <input style={campo} value={f.titulo} maxLength={160} placeholder="Ex.: Encomendar o bolo" onChange={(e) => setF({ ...f, titulo: e.target.value })} />
         </div>
         <div>
-          <label style={rotulo}>Quem faz <span style={{ fontWeight: 500, color: 'var(--g)' }}>· toque em uma ou mais pessoas</span></label>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {dentro.map((p) => {
-              const pid = Number(p.id), on = f.responsaveis.includes(pid)
-              return (
-                <button key={p.id} type="button"
-                  onClick={() => setF({ ...f, responsaveis: on ? f.responsaveis.filter((x) => x !== pid) : [...f.responsaveis, pid] })}
-                  style={{ border: `1px solid ${on ? 'var(--cy)' : 'var(--bd)'}`, background: on ? 'var(--cdim)' : 'var(--s1)', color: on ? 'var(--cy)' : 'var(--tx)', borderRadius: 99, padding: '8px 13px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
-                  {on && '✓ '}{p.nome_exibicao || primeiroUltimo(p.nome)}{pid === eu ? ' (você)' : ''}
-                </button>
-              )
-            })}
-            {dentro.length === 0 && <span style={{ fontSize: 12.5, color: 'var(--g)' }}>Ninguém foi incluído neste espaço ainda.</span>}
+          <label style={rotulo}>Quem faz</label>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {vagas.map((v, n) => (
+              <div key={n} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <select style={{ ...campo, flex: 1 }} value={v} onChange={(e) => trocarVaga(n, e.target.value)}>
+                  <option value="">— ninguém ainda —</option>
+                  {dentro.filter((p) => String(p.id) === v || !vagas.includes(String(p.id))).map((p) => (
+                    <option key={p.id} value={p.id}>{p.nome_exibicao || primeiroUltimo(p.nome)}{Number(p.id) === eu ? ' (você)' : ''}</option>
+                  ))}
+                </select>
+                {vagas.length > 1 && (
+                  <button type="button" title="tirar esta pessoa" onClick={() => setVagas(vagas.filter((_, k) => k !== n))} style={botaoVaga}><X size={17} /></button>
+                )}
+                {n === vagas.length - 1 && vagas.length < dentro.length && (
+                  <button type="button" title="colocar mais uma pessoa" onClick={() => setVagas([...vagas, ''])} style={{ ...botaoVaga, borderColor: 'var(--cy)', color: 'var(--cy)' }}><Plus size={18} /></button>
+                )}
+              </div>
+            ))}
           </div>
         </div>
         <div>
