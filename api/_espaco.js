@@ -154,7 +154,7 @@ export async function espacoTrabalho(req, res, sessao, renovado) {
       const meus = todos.filter((q) => participa(sessao, q))
       const ids = meus.map((q) => q.id)
       const tarefas = ids.length
-        ? await lista(`et_tarefas?quadro_id=in.(${ids.join(',')})&select=id,quadro_id,titulo,status,responsavel_id,prazo&limit=5000`)
+        ? await lista(`et_tarefas?quadro_id=in.(${ids.join(',')})&select=id,quadro_id,titulo,status,responsavel_id,responsaveis,prazo&limit=5000`)
         : []
       const quadros = meus.map((q) => {
         const ts = tarefas.filter((t) => t.quadro_id === q.id)
@@ -165,7 +165,7 @@ export async function espacoTrabalho(req, res, sessao, renovado) {
         }
       })
       const minhas = eu == null ? [] : tarefas
-        .filter((t) => Number(t.responsavel_id) === eu && t.status !== 'pronto')
+        .filter((t) => (Array.isArray(t.responsaveis) ? t.responsaveis.map(Number) : []).includes(eu) && t.status !== 'pronto')
         .map((t) => ({ ...t, quadro_titulo: meus.find((q) => q.id === t.quadro_id)?.titulo || '' }))
         .sort((a, c) => String(a.prazo || '9999').localeCompare(String(c.prazo || '9999')))
       return fim({ quadros, minhas, eu, podeCriar: ehAdmin(sessao) || (await ehLider(sessao)) })
@@ -241,17 +241,24 @@ export async function espacoTrabalho(req, res, sessao, renovado) {
       const titulo = texto(b.titulo, 160)
       if (!titulo) return ruim('Escreva o que precisa ser feito.')
       const status = STATUS_TAREFA.has(b.status) ? b.status : 'fazer'
-      let respId = inteiro(b.responsavel_id)
-      let respNome = null
-      if (respId) {
-        const m = (await lista(`membros?id=eq.${respId}&select=id,nome,ativo&limit=1`))[0]
-        if (!m || m.ativo === false) return ruim('Responsável não encontrado.')
-        // Responsável tem que estar no espaço (ou ser da liderança, que vê tudo).
-        if (!dentro.has(respId) && !ehAdmin(sessao)) return ruim('Essa pessoa ainda não foi puxada para este espaço.')
-        respNome = m.nome
-      } else respId = null
+      // Uma tarefa pode ter várias pessoas. responsavel_id/_nome guardam a primeira
+      // (só para leitura rápida); a lista de verdade é `responsaveis`.
+      const pedidos = Array.isArray(b.responsaveis) ? b.responsaveis : (b.responsavel_id ? [b.responsavel_id] : [])
+      const respIds = [...new Set(pedidos.map(inteiro).filter(Boolean))].slice(0, 30)
+      let respId = null, respNome = null
+      if (respIds.length) {
+        const ms = await lista(`membros?id=in.(${respIds.join(',')})&select=id,nome,ativo&limit=40`)
+        for (const rid of respIds) {
+          const m = ms.find((x) => Number(x.id) === rid)
+          if (!m || m.ativo === false) return ruim('Responsável não encontrado.')
+          // Responsável tem que estar no espaço (ou ser da liderança, que vê tudo).
+          if (!dentro.has(rid) && !ehAdmin(sessao)) return ruim('Essa pessoa ainda não foi puxada para este espaço.')
+        }
+        respId = respIds[0]
+        respNome = ms.find((x) => Number(x.id) === respId)?.nome || null
+      }
       const base = {
-        titulo, descricao: texto(b.descricao, 2000), responsavel_id: respId, responsavel_nome: respNome,
+        titulo, descricao: texto(b.descricao, 2000), responsavel_id: respId, responsavel_nome: respNome, responsaveis: respIds,
         prazo: dataOk(b.prazo), status,
       }
       const id = inteiro(b.id)
@@ -268,8 +275,13 @@ export async function espacoTrabalho(req, res, sessao, renovado) {
       if (!salvo) return falhou()
       tocar()
       let avisados = 0
-      if (respId && respId !== eu && Number(antes?.responsavel_id) !== respId && status !== 'pronto') {
-        avisados = await avisarTarefa(respId, q, salvo, sessao.nome)
+      // Avisa só quem entrou agora na tarefa (não repete para quem já estava nela).
+      if (status !== 'pronto') {
+        const jaEstavam = new Set((Array.isArray(antes?.responsaveis) ? antes.responsaveis : []).map(Number))
+        for (const rid of respIds) {
+          if (rid === eu || jaEstavam.has(rid)) continue
+          avisados += await avisarTarefa(rid, q, salvo, sessao.nome)
+        }
       }
       return fim({ ok: true, tarefa: salvo, avisados })
     }

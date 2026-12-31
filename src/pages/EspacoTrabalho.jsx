@@ -462,12 +462,14 @@ function Tarefas({ d, nomeDe, eu, aviso, recarregar, abrir }) {
                   {itens.map((t) => {
                     const dias = diasAte(t.prazo)
                     const atrasada = t.status !== 'pronto' && dias != null && dias < 0
-                    const minha = Number(t.responsavel_id) === eu
+                    const resp = (Array.isArray(t.responsaveis) ? t.responsaveis : []).map(Number)
+                    const minha = resp.includes(eu)
+                    const quem = resp.map((r) => (r === eu ? 'Você' : nomeDe(r)))
                     return (
                       <div key={t.id} onClick={() => abrir(t)} style={{ background: 'var(--s1)', border: `1px solid ${minha && t.status !== 'pronto' ? 'var(--cgl)' : 'var(--bd)'}`, borderRadius: 13, padding: 12, cursor: 'pointer', boxShadow: 'var(--sh-1)', opacity: movendo === t.id ? .5 : 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--w)', lineHeight: 1.35, wordBreak: 'break-word', textDecoration: t.status === 'pronto' ? 'line-through' : 'none', opacity: t.status === 'pronto' ? .65 : 1 }}>{t.titulo}</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8, fontSize: 11.5, color: 'var(--g)' }}>
-                          <span style={{ fontWeight: 700, color: t.responsavel_id ? (minha ? 'var(--cy)' : 'var(--tx)') : 'var(--yel)' }}>{t.responsavel_id ? (minha ? 'Você' : nomeDe(t.responsavel_id)) : 'Sem responsável'}</span>
+                          <span style={{ fontWeight: 700, color: resp.length ? (minha ? 'var(--cy)' : 'var(--tx)') : 'var(--yel)' }}>{resp.length ? quem.join(', ') : 'Sem responsável'}</span>
                           {t.prazo && <span style={{ color: atrasada ? 'var(--red)' : 'var(--g)', fontWeight: atrasada ? 700 : 500 }}>{atrasada ? `atrasada (${dataBR(t.prazo).slice(0, 5)})` : `até ${dataBR(t.prazo).slice(0, 5)}`}</span>}
                           {nAnexos(t) > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><Paperclip size={12} />{nAnexos(t)}</span>}
                           {nMsgs(t) > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><MessageCircle size={12} />{nMsgs(t)}</span>}
@@ -496,7 +498,7 @@ const acaoBtn = { display: 'inline-flex', alignItems: 'center', gap: 4, border: 
 function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso, abrirAnexo, apagarAnexo, fechar, salvo, recarregar }) {
   const nova = !tarefa.id
   const [f, setF] = useState({
-    titulo: tarefa.titulo || '', descricao: tarefa.descricao || '', responsavel_id: tarefa.responsavel_id ? String(tarefa.responsavel_id) : '',
+    titulo: tarefa.titulo || '', descricao: tarefa.descricao || '', responsaveis: (Array.isArray(tarefa.responsaveis) ? tarefa.responsaveis : []).map(Number),
     prazo: tarefa.prazo ? String(tarefa.prazo).slice(0, 10) : '', status: tarefa.status || 'fazer',
   })
   const [salvando, setSalvando] = useState(false)
@@ -506,10 +508,10 @@ function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso,
   const salvar = async () => {
     if (!f.titulo.trim()) { aviso('⚠ Escreva o que precisa ser feito.'); return }
     setSalvando(true)
-    const r = await espaco('et_tarefa_salvar', { quadro_id: quadroId, id: tarefa.id, ...f, responsavel_id: f.responsavel_id || null })
+    const r = await espaco('et_tarefa_salvar', { quadro_id: quadroId, id: tarefa.id, ...f })
     setSalvando(false)
     if (r?.erro) { aviso('⚠ ' + r.erro); return }
-    aviso(`✅ Tarefa salva${r.avisados ? ' — responsável avisado por e-mail' : ''}.`)
+    aviso(`✅ Tarefa salva${r.avisados ? ` — ${r.avisados} pessoa(s) avisada(s) por e-mail` : ''}.`)
     salvo()
   }
   const apagar = async () => {
@@ -531,18 +533,25 @@ function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso,
           <label style={rotulo}>O que precisa ser feito</label>
           <input style={campo} value={f.titulo} maxLength={160} placeholder="Ex.: Encomendar o bolo" onChange={(e) => setF({ ...f, titulo: e.target.value })} />
         </div>
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 180px' }}>
-            <label style={rotulo}>Quem faz</label>
-            <select style={campo} value={f.responsavel_id} onChange={(e) => setF({ ...f, responsavel_id: e.target.value })}>
-              <option value="">— ninguém ainda —</option>
-              {dentro.map((p) => <option key={p.id} value={p.id}>{p.nome_exibicao || primeiroUltimo(p.nome)}{Number(p.id) === eu ? ' (você)' : ''}</option>)}
-            </select>
+        <div>
+          <label style={rotulo}>Quem faz <span style={{ fontWeight: 500, color: 'var(--g)' }}>· toque em uma ou mais pessoas</span></label>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {dentro.map((p) => {
+              const pid = Number(p.id), on = f.responsaveis.includes(pid)
+              return (
+                <button key={p.id} type="button"
+                  onClick={() => setF({ ...f, responsaveis: on ? f.responsaveis.filter((x) => x !== pid) : [...f.responsaveis, pid] })}
+                  style={{ border: `1px solid ${on ? 'var(--cy)' : 'var(--bd)'}`, background: on ? 'var(--cdim)' : 'var(--s1)', color: on ? 'var(--cy)' : 'var(--tx)', borderRadius: 99, padding: '8px 13px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+                  {on && '✓ '}{p.nome_exibicao || primeiroUltimo(p.nome)}{pid === eu ? ' (você)' : ''}
+                </button>
+              )
+            })}
+            {dentro.length === 0 && <span style={{ fontSize: 12.5, color: 'var(--g)' }}>Ninguém foi incluído neste espaço ainda.</span>}
           </div>
-          <div style={{ flex: '1 1 140px' }}>
-            <label style={rotulo}>Até quando</label>
-            <input type="date" style={campo} value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })} />
-          </div>
+        </div>
+        <div>
+          <label style={rotulo}>Até quando</label>
+          <input type="date" style={{ ...campo, maxWidth: 220 }} value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })} />
         </div>
         <div>
           <label style={rotulo}>Situação</label>
