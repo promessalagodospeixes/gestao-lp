@@ -17,10 +17,11 @@ const TABELAS = new Set([
   'cantina_lancamentos', 'cantina_notas',
   'confirmacoes', 'pedidos_oracao',
   'matriculas', 'presenca_eb', 'presenca_culto',
+  'membros_registros',
 ])
 
 // Só pastor e secretário mexem nessas
-const SO_ADMIN = new Set(['membros', 'usuarios', 'gestores', 'lideranca', 'financeiro', 'atas', 'fichas_membro', 'site_config', 'ocorrencias'])
+const SO_ADMIN = new Set(['membros', 'usuarios', 'gestores', 'lideranca', 'financeiro', 'atas', 'fichas_membro', 'site_config', 'ocorrencias', 'membros_registros'])
 
 // Dados internos da liderança: fechados também para LER (só pastor/secretário).
 // A escrita já é barrada acima; aqui a trava vale na consulta.
@@ -28,7 +29,9 @@ const SO_ADMIN = new Set(['membros', 'usuarios', 'gestores', 'lideranca', 'finan
 //  - ocorrencias: anotações internas sobre membros
 //  - auditoria: o registro de quem fez o quê (a inserção continua liberada:
 //    todo mundo grava o próprio rastro; só a LEITURA é da liderança)
-const SO_ADMIN_SELECT = new Set(['usuarios', 'ocorrencias', 'auditoria'])
+//  - membros_registros: notificação e ordenação ministerial, histórico e
+//    processo disciplinar de cada membro
+const SO_ADMIN_SELECT = new Set(['usuarios', 'ocorrencias', 'auditoria', 'membros_registros'])
 
 // Fechadas até para LER (trazem dado pessoal de terceiros): pedidos de oração do
 // site guardam contato de quem pediu. Só pastor/secretário enxergam.
@@ -70,7 +73,7 @@ const CAMPOS_PROIBIDOS = ['senha', 'senha_hash']
 // o nome e o telefone continuam (precisam para contato nas escalas), mas CPF e
 // endereço completo ficam escondidos.
 // (trocar_senha entra aqui porque revela quem ainda está com a senha inicial.)
-const SENSIVEL_PESSOAL = ['cpf', 'rg', 'endereco', 'numero', 'complemento', 'bairro', 'cep', 'trocar_senha', 'lgpd_aceito', 'lgpd_aceito_em']
+const SENSIVEL_PESSOAL = ['cpf', 'rg', 'endereco', 'numero', 'complemento', 'bairro', 'cep', 'tel_fixo', 'pcd', 'trocar_senha', 'lgpd_aceito', 'lgpd_aceito_em']
 // Pastas de foto do site (lista fechada: ninguem inventa caminho)
 const PASTAS_FOTO = new Set(['capa','agenda','familia','galeria','mensagens','reels','sobre'])
 
@@ -80,7 +83,8 @@ const ehAdmin = (s) => ['pastor', 'secretario'].includes(s?.perfil)
 // dos outros volta só com o necessário para escala e contato.
 const SENSIVEL_FICHA = ['nome_mae', 'nome_pai', 'naturalidade', 'estado_civil', 'profissao', 'escolaridade',
   'rg_emissor', 'inativo_motivo', 'inativo_obs', 'igreja_anterior', 'como_conheceu', 'batismo_local',
-  'pastor_batismo', 'cidade', 'uf']
+  'pastor_batismo', 'cidade', 'uf', 'pais', 'nacionalidade', 'curso', 'pais_promessistas', 'origem',
+  'meio_alcance', 'origem_denominacao', 'recebido_em', 'batismo_es_data', 'membro_desde']
 
 // ── Quem pode ESCREVER em cada tabela ──
 // Pastor e secretário escrevem em tudo (menos o que tem trava própria). Para os

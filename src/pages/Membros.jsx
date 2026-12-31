@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { dbInsert, dbUpdate, dbDelete, getToken, dbParabenizar } from '../lib/supabase.js'
+import RegistrosMembro from '../components/RegistrosMembro.jsx'
 import { cascadeRenomear } from '../lib/cascadeRename.js'
 import { isAdmin, normalizar, toUpperName, primeiroUltimo, fmtBR, cpfValido, cpfMascara, cepMascara, buscaCep } from '../lib/utils.js'
 import { podeExcluirOuSolicitar } from '../lib/solicitacoes.js'
@@ -20,17 +21,28 @@ const CAMPOS = [
   'batizado', 'batismo_data', 'batismo_local', 'pastor_batismo',
   'ativo', 'inativo_motivo', 'inativo_obs', 'inativo_em',
   'batismo_es', 'igreja_anterior', 'como_conheceu',
+  // os mesmos campos da ficha oficial (Promessa Mais)
+  'pcd', 'nacionalidade', 'tel_fixo', 'pais', 'curso', 'pais_promessistas',
+  'origem', 'meio_alcance', 'origem_denominacao', 'recebido_em', 'batismo_es_data', 'membro_desde',
 ]
+const DATAS = ['nascimento', 'batismo_data', 'inativo_em', 'recebido_em', 'batismo_es_data', 'membro_desde']
 
 const empty = CAMPOS.reduce((a, c) => ({ ...a, [c]: '' }), { situacao: 'Membro', ativo: true })
 
-const ESCOLARIDADE = ['Analfabeto', 'Ensino Fundamental Incompleto', 'Ensino Fundamental Completo',
-  'Ensino Médio Incompleto', 'Ensino Médio Completo', 'Superior Incompleto', 'Superior Completo', 'Pós-graduação']
+// Listas iguais às da ficha oficial (Promessa Mais), para os dois cadastros baterem.
+const ESCOLARIDADE = ['Analfabeto', 'Lê e escreve', 'Ensino Fundamental Incompleto', 'Ensino Fundamental Completo',
+  'Ensino Médio Incompleto', 'Ensino Médio Completo', 'Superior Incompleto', 'Superior Completo', 'Pós-graduação',
+  'Mestrado', 'Doutorado', 'Pós-doutorado']
+const PCD = ['Nenhum', 'Deficiência Física', 'Deficiência Visual', 'Deficiência Intelectual', 'Deficiência Múltipla',
+  'Deficiência Auditiva', 'Autismo', 'TDAH', 'Outros']
+const ORIGEM = ['Frequentador', 'Batismo', 'Recebimento', 'Reintegrado']
+const MEIO_ALCANCE = ['Culto público', 'Base missionária', 'Pequeno grupo', 'Serviço voluntário', 'Nascimento']
+const DENOMINACAO = ['Igreja Neopentecostal', 'Igreja Reformada', 'Pentecostal', 'Sabatista', 'Igreja Católica', 'Outras Religiões']
 // Motivos de saida — a conferir com a lista do sistema geral da Promessa
 const MOTIVOS_INATIVO = ['Mudou de igreja', 'Mudou de cidade', 'Falecimento', 'Afastamento disciplinar',
   'Afastou-se por conta própria', 'Perdeu o contato', 'Outro']
 
-const ESTADO_CIVIL = ['Solteiro(a)', 'Casado(a)', 'União Estável', 'Divorciado(a)', 'Viúvo(a)']
+const ESTADO_CIVIL = ['Solteiro(a)', 'Casado(a)', 'União Estável', 'Separado(a)', 'Divorciado(a)', 'Viúvo(a)']
 
 // data do banco (2005-12-31) <-> input type=date
 const paraInput = (v) => (v ? String(v).slice(0, 10) : '')
@@ -229,7 +241,8 @@ O link que já foi enviado deixa de funcionar.`)) return
         if (c === 'batizado') f[c] = m[c] === true ? 'sim' : m[c] === false ? 'nao' : ''
         else if (c === 'ativo') f[c] = m[c] !== false
         else if (c === 'batismo_es') f[c] = !!m[c]
-        else if (c === 'nascimento' || c === 'batismo_data' || c === 'inativo_em') f[c] = paraInput(m[c])
+        else if (c === 'pais_promessistas') f[c] = m[c] === true ? 'sim' : m[c] === false ? 'nao' : ''
+        else if (DATAS.includes(c)) f[c] = paraInput(m[c])
         else f[c] = m[c] ?? ''
       })
       setForm(f)
@@ -264,7 +277,7 @@ O link que já foi enviado deixa de funcionar.`)) return
     const row = {}
     CAMPOS.forEach(c => {
       if (c === 'nome') row[c] = nomeNovo
-      else if (c === 'batizado') row[c] = form[c] === 'sim' ? true : form[c] === 'nao' ? false : null
+      else if (c === 'batizado' || c === 'pais_promessistas') row[c] = form[c] === 'sim' ? true : form[c] === 'nao' ? false : null
       else if (c === 'batismo_es') row[c] = !!form[c]
       else if (c === 'ativo') row[c] = form[c] !== false
       else if (c === 'situacao') row[c] = form[c] || 'Membro'
@@ -315,15 +328,21 @@ O link que já foi enviado deixa de funcionar.`)) return
     const local = [m.bairro, m.cidade, m.uf].filter(Boolean).join(' - ')
     const linhas = [
       ['Nascimento', m.nascimento ? fmtBR(paraInput(m.nascimento)) : ''],
-      ['Gênero', m.genero], ['Estado civil', m.estado_civil], ['Naturalidade', m.naturalidade],
+      ['Gênero', m.genero], ['Estado civil', m.estado_civil], ['Nacionalidade', m.nacionalidade], ['Naturalidade', m.naturalidade],
       ['CPF', m.cpf ? cpfMascara(m.cpf) : ''], ['RG', [m.rg, m.rg_emissor].filter(Boolean).join(' / ')],
-      ['Profissão', m.profissao], ['Escolaridade', m.escolaridade],
+      ['Profissão', m.profissao], ['Escolaridade', m.escolaridade], ['Curso', m.curso],
+      ['PCD', m.pcd && m.pcd !== 'Nenhum' ? m.pcd : ''],
       ['Mãe', m.nome_mae], ['Pai', m.nome_pai],
-      ['Endereço', endereco], ['Bairro / Cidade', local], ['CEP', m.cep],
+      ['Pais promessistas', m.pais_promessistas === true ? 'Sim' : m.pais_promessistas === false ? 'Não' : ''],
+      ['Telefone fixo', m.tel_fixo],
+      ['Endereço', endereco], ['Bairro / Cidade', local], ['CEP', m.cep], ['País', m.pais],
       ['Batizado', m.batizado === true ? 'Sim' : m.batizado === false ? 'Não' : ''],
       ['Data do batismo', m.batismo_data ? fmtBR(paraInput(m.batismo_data)) : ''],
       ['Local do batismo', m.batismo_local], ['Pastor oficiante', m.pastor_batismo],
-      ['Batismo no Espírito Santo', m.batismo_es ? 'Sim' : ''],
+      ['Batismo no Espírito Santo', m.batismo_es ? ['Sim', m.batismo_es_data ? fmtBR(paraInput(m.batismo_es_data)) : ''].filter(Boolean).join(' · ') : ''],
+      ['Como chegou', [m.origem, m.meio_alcance, m.origem_denominacao].filter(Boolean).join(' · ')],
+      ['Recebido em', m.recebido_em ? fmtBR(paraInput(m.recebido_em)) : ''],
+      ['Membro desde', m.membro_desde ? fmtBR(paraInput(m.membro_desde)) : ''],
       ['Igreja anterior', m.igreja_anterior], ['Como conheceu', m.como_conheceu],
       ['Funções', fns.length ? fns.map(f => f.nome).join(', ') : 'Nenhuma'],
       ['Saiu da igreja', m.ativo === false ? [m.inativo_motivo, m.inativo_em ? fmtBR(paraInput(m.inativo_em)) : '', m.inativo_obs].filter(Boolean).join(' · ') : ''],
@@ -515,6 +534,7 @@ O link que já foi enviado deixa de funcionar.`)) return
             <FG><label>Gênero</label><select value={form.genero} onChange={e => set('genero', e.target.value)}><option value="">—</option><option>Feminino</option><option>Masculino</option></select></FG>
             <FG><label>Estado civil</label><select value={form.estado_civil} onChange={e => set('estado_civil', e.target.value)}><option value="">—</option>{ESTADO_CIVIL.map(x => <option key={x}>{x}</option>)}</select></FG>
             <FG><label>Naturalidade *</label><input value={form.naturalidade} onChange={e => set('naturalidade', e.target.value)} placeholder="Cidade onde nasceu" list="municipios-br" /></FG>
+            <FG><label>Nacionalidade</label><select value={form.nacionalidade} onChange={e => set('nacionalidade', e.target.value)}><option value="">—</option><option>Brasileiro(a)</option><option>Outro País</option></select></FG>
             <FG>
               <label>CPF</label>
               <input value={cpfMascara(form.cpf)} onChange={e => set('cpf', e.target.value.replace(/[^0-9]/g, '').slice(0, 11))}
@@ -525,14 +545,18 @@ O link que já foi enviado deixa de funcionar.`)) return
             <FG><label>Órgão emissor</label><input value={form.rg_emissor} onChange={e => set('rg_emissor', e.target.value)} placeholder="DETRAN, IFP/RJ..." /></FG>
             <FG><label>Profissão</label><input value={form.profissao} onChange={e => set('profissao', e.target.value)} /></FG>
             <FG full><label>Escolaridade</label><select value={form.escolaridade} onChange={e => set('escolaridade', e.target.value)}><option value="">—</option>{ESCOLARIDADE.map(x => <option key={x}>{x}</option>)}</select></FG>
+            <FG><label>Curso</label><input value={form.curso} onChange={e => set('curso', e.target.value)} placeholder="Ex.: Enfermagem, Direito..." /></FG>
+            <FG><label>PCD <span style={{ fontWeight: 400, color: 'var(--g)', fontSize: 10 }}>(pessoa com deficiência)</span></label><select value={form.pcd} onChange={e => set('pcd', e.target.value)}><option value="">—</option>{PCD.map(x => <option key={x}>{x}</option>)}</select></FG>
             <FG><label>Nome da mãe</label><input value={form.nome_mae} onChange={e => set('nome_mae', e.target.value)} /></FG>
             <FG><label>Nome do pai</label><input value={form.nome_pai} onChange={e => set('nome_pai', e.target.value)} /></FG>
+            <FG full><label>Pai ou mãe é promessista?</label><select value={form.pais_promessistas} onChange={e => set('pais_promessistas', e.target.value)}><option value="">—</option><option value="sim">Sim</option><option value="nao">Não</option></select></FG>
           </FormGrid>
 
           <MunicipiosDatalist />
           <Titulo>Contato</Titulo>
           <FormGrid>
-            <FG><label>Telefone *</label><input value={form.tel} onChange={e => set('tel', e.target.value)} placeholder="21 99999-9999" /></FG>
+            <FG><label>Celular *</label><input value={form.tel} onChange={e => set('tel', e.target.value)} placeholder="21 99999-9999" /></FG>
+            <FG><label>Telefone fixo</label><input value={form.tel_fixo} onChange={e => set('tel_fixo', e.target.value)} placeholder="21 2222-2222" /></FG>
             <FG><label>Email</label><input type="email" value={form.email} onChange={e => set('email', e.target.value)} /></FG>
           </FormGrid>
 
@@ -549,6 +573,7 @@ O link que já foi enviado deixa de funcionar.`)) return
             <FG><label>Bairro</label><input value={form.bairro} onChange={e => set('bairro', e.target.value)} /></FG>
             <FG><label>Cidade</label><input value={form.cidade} onChange={e => set('cidade', e.target.value)} /></FG>
             <FG><label>UF</label><input value={form.uf} onChange={e => set('uf', e.target.value.toUpperCase().slice(0, 2))} maxLength={2} /></FG>
+            <FG><label>País</label><input value={form.pais} onChange={e => set('pais', e.target.value)} placeholder="Brasil" /></FG>
           </FormGrid>
 
           <Titulo>Está na igreja hoje?</Titulo>
@@ -597,10 +622,20 @@ O link que já foi enviado deixa de funcionar.`)) return
               <input type="checkbox" id="bes" checked={!!form.batismo_es} onChange={e => set('batismo_es', e.target.checked)} style={{ width: 16, height: 16, margin: 0 }} />
               <label htmlFor="bes" style={{ margin: 0, cursor: 'pointer' }}>Batizado no Espírito Santo</label>
             </FG>
+            {form.batismo_es && <FG full><label>Data do batismo no Espírito Santo</label><input type="date" value={form.batismo_es_data} onChange={e => set('batismo_es_data', e.target.value)} /></FG>}
+            <FG><label>Como chegou à igreja</label><select value={form.origem} onChange={e => set('origem', e.target.value)}><option value="">—</option>{ORIGEM.map(x => <option key={x}>{x}</option>)}</select></FG>
+            <FG><label>Por onde foi alcançado</label><select value={form.meio_alcance} onChange={e => set('meio_alcance', e.target.value)}><option value="">—</option>{MEIO_ALCANCE.map(x => <option key={x}>{x}</option>)}</select></FG>
+            {form.origem === 'Recebimento' && <FG full><label>Veio de qual tipo de igreja</label><select value={form.origem_denominacao} onChange={e => set('origem_denominacao', e.target.value)}><option value="">—</option>{DENOMINACAO.map(x => <option key={x}>{x}</option>)}</select></FG>}
+            <FG><label>Data de recebimento</label><input type="date" value={form.recebido_em} onChange={e => set('recebido_em', e.target.value)} /></FG>
+            <FG><label>Membro desde</label><input type="date" value={form.membro_desde} onChange={e => set('membro_desde', e.target.value)} /></FG>
             <FG><label>Igreja anterior</label><input value={form.igreja_anterior} onChange={e => set('igreja_anterior', e.target.value)} /></FG>
             <FG><label>Como conheceu a igreja</label><input value={form.como_conheceu} onChange={e => set('como_conheceu', e.target.value)} /></FG>
             <FG full><label>Observações</label><input value={form.obs} onChange={e => set('obs', e.target.value)} placeholder="Plantão, restrições..." /></FG>
           </FormGrid>
+
+          {isAdmin(user) && (editId
+            ? <RegistrosMembro membroId={editId} autor={user?.nome} aviso={(t) => dispatch({ type: 'TOAST', value: t })} />
+            : <div style={{ fontSize: 11.5, color: 'var(--g)', marginTop: 14 }}>Notificação, ordenação, histórico e processo disciplinar aparecem aqui depois de salvar o cadastro.</div>)}
         </Modal>
       )}
     </div>
