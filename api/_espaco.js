@@ -236,6 +236,12 @@ export async function espacoTrabalho(req, res, sessao, renovado) {
     if (!participa(sessao, q)) return negar()
     const tocar = () => banco(`et_quadros?id=eq.${q.id}`, { method: 'PATCH', body: JSON.stringify({ atualizado_em: new Date().toISOString() }) }).catch(() => {})
     const dentro = new Set([...participantesDe(q), Number(q.criado_por_id)].filter(Boolean))
+    // Todos do espaço VEEM todas as tarefas. Mexer numa tarefa (editar, mudar de
+    // coluna, comentar, anexar) é só de quem está nela, de quem a criou e de quem
+    // cuida do espaço (quem abriu, secretário, pastor).
+    const mexeNaTarefa = (t) => gerencia(sessao, q) || Number(t.criado_por_id) === eu ||
+      (Array.isArray(t.responsaveis) ? t.responsaveis.map(Number) : []).includes(eu)
+    const SO_DA_TAREFA = 'Só quem está nesta tarefa (ou quem cuida do espaço) pode mexer nela.'
 
     if (acao === 'et_tarefa_salvar') {
       const titulo = texto(b.titulo, 160)
@@ -266,6 +272,7 @@ export async function espacoTrabalho(req, res, sessao, renovado) {
       if (id) {
         antes = (await lista(`et_tarefas?id=eq.${id}&quadro_id=eq.${q.id}&select=*&limit=1`))[0]
         if (!antes) return res.status(404).json({ erro: 'Tarefa não encontrada.' })
+        if (!mexeNaTarefa(antes)) return negar(SO_DA_TAREFA)
         base.concluida_em = status === 'pronto' ? (antes.concluida_em || new Date().toISOString()) : null
         salvo = await gravar(`et_tarefas?id=eq.${id}&quadro_id=eq.${q.id}`, 'PATCH', base)
       } else {
@@ -290,6 +297,9 @@ export async function espacoTrabalho(req, res, sessao, renovado) {
     if (acao === 'et_tarefa_status') {
       const id = inteiro(b.id)
       if (!id || !STATUS_TAREFA.has(b.status)) return ruim('Pedido inválido.')
+      const alvo = (await lista(`et_tarefas?id=eq.${id}&quadro_id=eq.${q.id}&select=id,criado_por_id,responsaveis&limit=1`))[0]
+      if (!alvo) return res.status(404).json({ erro: 'Tarefa não encontrada.' })
+      if (!mexeNaTarefa(alvo)) return negar(SO_DA_TAREFA)
       const salvo = await gravar(`et_tarefas?id=eq.${id}&quadro_id=eq.${q.id}`, 'PATCH', {
         status: b.status, concluida_em: b.status === 'pronto' ? new Date().toISOString() : null,
       })
@@ -315,7 +325,11 @@ export async function espacoTrabalho(req, res, sessao, renovado) {
       if (anexo?.erro) return ruim(anexo.erro)
       if (!txt && !anexo) return ruim('Escreva algo ou anexe um arquivo.')
       const tarefaId = inteiro(b.tarefa_id)
-      if (tarefaId && !(await lista(`et_tarefas?id=eq.${tarefaId}&quadro_id=eq.${q.id}&select=id&limit=1`)).length) return ruim('Tarefa não encontrada.')
+      if (tarefaId) {
+        const alvo = (await lista(`et_tarefas?id=eq.${tarefaId}&quadro_id=eq.${q.id}&select=id,criado_por_id,responsaveis&limit=1`))[0]
+        if (!alvo) return ruim('Tarefa não encontrada.')
+        if (!mexeNaTarefa(alvo)) return negar(SO_DA_TAREFA)
+      }
       if (anexo) {
         const qtd = (await lista(`et_anexos?quadro_id=eq.${q.id}&select=id&limit=${MAX_ANEXOS_QUADRO + 1}`)).length
         if (qtd >= MAX_ANEXOS_QUADRO) return ruim(`Este espaço já tem ${MAX_ANEXOS_QUADRO} arquivos. Apague algum antes de anexar outro.`)

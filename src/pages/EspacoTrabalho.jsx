@@ -465,6 +465,7 @@ function Tarefas({ d, nomeDe, eu, aviso, recarregar, abrir }) {
                     const resp = (Array.isArray(t.responsaveis) ? t.responsaveis : []).map(Number)
                     const minha = resp.includes(eu)
                     const quem = resp.map((r) => (r === eu ? 'Você' : nomeDe(r)))
+                    const posso = d.quadro.gerencio || minha || Number(t.criado_por_id) === eu
                     return (
                       <div key={t.id} onClick={() => abrir(t)} style={{ background: 'var(--s1)', border: `1px solid ${minha && t.status !== 'pronto' ? 'var(--cgl)' : 'var(--bd)'}`, borderRadius: 13, padding: 12, cursor: 'pointer', boxShadow: 'var(--sh-1)', opacity: movendo === t.id ? .5 : 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--w)', lineHeight: 1.35, wordBreak: 'break-word', textDecoration: t.status === 'pronto' ? 'line-through' : 'none', opacity: t.status === 'pronto' ? .65 : 1 }}>{t.titulo}</div>
@@ -474,11 +475,11 @@ function Tarefas({ d, nomeDe, eu, aviso, recarregar, abrir }) {
                           {nAnexos(t) > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><Paperclip size={12} />{nAnexos(t)}</span>}
                           {nMsgs(t) > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><MessageCircle size={12} />{nMsgs(t)}</span>}
                         </div>
-                        <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+                        {posso && <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
                           {t.status === 'fazer' && <button style={acaoBtn} onClick={(e) => mover(t, 'fazendo', e)}>Comecei</button>}
                           {t.status !== 'pronto' && <button style={{ ...acaoBtn, background: 'rgba(30,135,93,.10)', color: 'var(--grn)', borderColor: 'rgba(30,135,93,.3)' }} onClick={(e) => mover(t, 'pronto', e)}><CircleCheck size={13} /> Pronto</button>}
                           {t.status === 'pronto' && <button style={acaoBtn} onClick={(e) => mover(t, 'fazer', e)}><RotateCcw size={12} /> Reabrir</button>}
-                        </div>
+                        </div>}
                       </div>
                     )
                   })}
@@ -508,6 +509,8 @@ function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso,
   const [salvando, setSalvando] = useState(false)
   const msgs = nova ? [] : d.mensagens.filter((m) => m.tarefa_id === tarefa.id)
   const podeApagar = !nova && (gerencio || Number(tarefa.criado_por_id) === eu)
+  // Todos veem; só mexe quem está na tarefa, quem criou ou quem cuida do espaço.
+  const posso = nova || gerencio || Number(tarefa.criado_por_id) === eu || (Array.isArray(tarefa.responsaveis) ? tarefa.responsaveis : []).map(Number).includes(eu)
 
   const salvar = async () => {
     if (!f.titulo.trim()) { aviso('⚠ Escreva o que precisa ser feito.'); return }
@@ -530,9 +533,10 @@ function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso,
       footer={<>
         {podeApagar && <Btn variant="danger" size="md" onClick={apagar} style={{ marginRight: 'auto' }}><Trash2 size={14} /></Btn>}
         <Btn variant="outline" size="md" onClick={fechar}>Fechar</Btn>
-        <Btn size="md" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</Btn>
+        {posso && <Btn size="md" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</Btn>}
       </>}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
+      {!posso && <div style={{ background: 'var(--s2)', border: '1px solid var(--bd)', borderRadius: 10, padding: '9px 12px', fontSize: 12.5, color: 'var(--gl)', marginBottom: 12 }}>Você pode acompanhar esta tarefa. Só quem está nela (ou quem cuida do espaço) pode alterar e comentar.</div>}
+      <fieldset disabled={!posso} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 13 }}>
         <div>
           <label style={rotulo}>O que precisa ser feito</label>
           <input style={campo} value={f.titulo} maxLength={160} placeholder="Ex.: Encomendar o bolo" onChange={(e) => setF({ ...f, titulo: e.target.value })} />
@@ -576,13 +580,15 @@ function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso,
           <textarea style={{ ...campo, minHeight: 70, resize: 'vertical' }} value={f.descricao} maxLength={2000} onChange={(e) => setF({ ...f, descricao: e.target.value })} />
         </div>
 
+      </fieldset>
+      <div style={{ marginTop: 13 }}>
         {nova
           ? <div style={{ fontSize: 12, color: 'var(--g)' }}>Depois de salvar, dá para abrir a tarefa e anexar foto ou PDF e deixar comentários.</div>
           : (
             <div>
               <label style={rotulo}>Comentários e arquivos desta tarefa</label>
               <Conversa compacta quadroId={quadroId} tarefaId={tarefa.id} mensagens={msgs} anexos={d.anexos} eu={eu} gerencio={gerencio}
-                nomeDe={nomeDe} aviso={aviso} recarregar={recarregar} abrirAnexo={abrirAnexo} />
+                nomeDe={nomeDe} aviso={aviso} recarregar={recarregar} abrirAnexo={abrirAnexo} somenteLer={!posso} />
             </div>
           )}
       </div>
@@ -591,7 +597,7 @@ function ModalTarefa({ quadroId, tarefa, dentro, d, eu, gerencio, nomeDe, aviso,
 }
 
 // ─────────────────────────── Conversa (do espaço ou de uma tarefa) ───────────────────────────
-function Conversa({ quadroId, tarefaId = null, mensagens, anexos, eu, gerencio, nomeDe, aviso, recarregar, abrirAnexo, compacta }) {
+function Conversa({ quadroId, tarefaId = null, mensagens, anexos, eu, gerencio, nomeDe, aviso, recarregar, abrirAnexo, compacta, somenteLer }) {
   const [texto, setTexto] = useState('')
   const [anexo, setAnexo] = useState(null) // { nome, arquivo }
   const [enviando, setEnviando] = useState(false)
@@ -649,7 +655,7 @@ function Conversa({ quadroId, tarefaId = null, mensagens, anexos, eu, gerencio, 
         <div ref={fimRef} />
       </div>
 
-      <div style={{ marginTop: 12, borderTop: '1px solid var(--bd)', paddingTop: 12 }}>
+      {!somenteLer && <div style={{ marginTop: 12, borderTop: '1px solid var(--bd)', paddingTop: 12 }}>
         {anexo && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--s2)', borderRadius: 10, padding: '8px 10px', marginBottom: 8, fontSize: 12.5, color: 'var(--tx)' }}>
             {ehPdfAnexo(anexo.arquivo) ? <FileText size={16} style={{ color: 'var(--red)' }} /> : <img src={anexo.arquivo} alt="" style={{ width: 34, height: 34, objectFit: 'cover', borderRadius: 6 }} />}
@@ -671,7 +677,7 @@ function Conversa({ quadroId, tarefaId = null, mensagens, anexos, eu, gerencio, 
           </button>
         </div>
         <div style={{ fontSize: 11, color: 'var(--g)', marginTop: 6 }}>📎 Foto ou PDF, até 3 MB.</div>
-      </div>
+      </div>}
     </>
   )
   if (compacta) return <div style={{ border: '1px solid var(--bd)', borderRadius: 12, padding: 12 }}>{corpo}</div>
