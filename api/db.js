@@ -3,6 +3,7 @@
 import { banco, temChave, sessaoConferida, tokenRenovado, guardarArquivo, urlPublica, montarCodigoRecibo, gerarHash } from './_auth.js'
 import { enviarEmail } from './_resend.js'
 import { htmlParabens, nomeBonito } from './_aniversario.js'
+import { espacoTrabalho } from './_espaco.js'
 
 // Tabelas que o sistema usa (lista fechada — nada fora disso é aceito)
 const TABELAS = new Set([
@@ -177,6 +178,9 @@ export default async function handler(req, res) {
   const renovado = tokenRenovado(sessao)
 
   const { acao, tabela, filtros, dados, id, conflito, ordem, limite } = req.body || {}
+
+  // Espaço de Trabalho (quadros por evento): tem as próprias travas, em _espaco.js.
+  if (typeof acao === 'string' && acao.startsWith('et_')) return espacoTrabalho(req, res, sessao, renovado)
 
   // Parabenizar por e-mail (botão manual na aba Aniversariantes). Só pastor/secretário.
   if (acao === 'parabenizar') {

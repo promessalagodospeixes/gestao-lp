@@ -156,3 +156,7 @@ export const panoramaDizimistas = () => chamar({ acao: 'panorama_dizimistas' })
 
 // Arquiva um ano: apaga só as fotos das notas daquele ano (a chave/link fica).
 export const limparNotasAno = (ano) => chamar({ acao: 'limpar_notas_ano', ano })
+
+// Espaço de Trabalho (quadros por evento). O servidor confere, a cada chamada,
+// se a pessoa participa daquele espaço.
+export const espaco = (acao, corpo = {}) => chamar({ acao, ...corpo })

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, CalendarCheck2, BookOpen, Music4, Mic2, Disc3,
   CalendarDays, Megaphone, HeartHandshake, Users, SlidersHorizontal, Crown,
   Wallet, UserCog, Inbox, FileText, TriangleAlert, ClipboardList, LogOut, Globe,
-  ClipboardCheck, Activity, HandHeart, Download
+  ClipboardCheck, Activity, HandHeart, Download, Kanban
 } from 'lucide-react'
 
 // Ícone por id de página (substitui os emojis)
@@ -17,6 +17,7 @@ const ICONS = {
   'escala-louvor': Music4,
   pregacao: Mic2,
   musicas: Disc3,
+  espaco: Kanban,
   agenda: CalendarDays,
   avisos: Megaphone,
   devocional: HeartHandshake,
@@ -48,6 +49,7 @@ const ALL_ITEMS = [
   { id:'escala-louvor', label:'Equipe de Louvor' },
   { id:'pregacao', label:'Pregação' },
   { id:'musicas', label:'Músicas' },
+  { id:'espaco', label:'Espaço de Trabalho' },
   { id:'agenda', label:'Agenda' },
   { id:'avisos', label:'Avisos' },
   { id:'membros', label:'Membros' },
@@ -72,7 +74,9 @@ function buildNav(user) {
   if (['secretario','tesoureiro','gestor-vocal','gestor-instrumental'].includes(perfil)) {
     const dashboard = ALL_ITEMS.find(i => i.id === 'dashboard')
     const items = extra.map(id => ALL_ITEMS.find(i => i.id === id)).filter(Boolean)
-    const allItems = [dashboard, ...items.filter(i => i.id !== 'dashboard')]
+    // O Espaço de Trabalho é de todos: o servidor mostra a cada um só os espaços em que está.
+    const espaco = ALL_ITEMS.find(i => i.id === 'espaco')
+    const allItems = [dashboard, espaco, ...items.filter(i => i.id !== 'dashboard' && i.id !== 'espaco')]
     return [{ sec: 'Menu', items: allItems }]
   }
 
@@ -101,6 +105,7 @@ const NAV = {
       { id: 'financeiro', label: 'Financeiro' },
     ]},
     { sec: 'Igreja', items: [
+      { id: 'espaco', label: 'Espaço de Trabalho' },
       { id: 'agenda', label: 'Agenda' },
       { id: 'avisos', label: 'Avisos' },
     ]},
@@ -130,6 +135,7 @@ const NAV = {
     ]},
     { sec: 'Igreja', items: [
       { id: 'musicas', label: 'Músicas' },
+      { id: 'espaco', label: 'Espaço de Trabalho' },
       { id: 'agenda', label: 'Agenda' },
       { id: 'avisos', label: 'Avisos' },
     ]},
@@ -155,6 +161,7 @@ const NAV = {
     ]},
     { sec: 'Igreja', items: [
       { id: 'musicas', label: 'Músicas' },
+      { id: 'espaco', label: 'Espaço de Trabalho' },
       { id: 'agenda', label: 'Agenda' },
       { id: 'avisos', label: 'Avisos' },
     ]},
@@ -166,6 +173,7 @@ const NAV = {
       { id: 'musicas', label: 'Músicas' },
     ]},
     { sec: 'Igreja', items: [
+      { id: 'espaco', label: 'Espaço de Trabalho' },
       { id: 'agenda', label: 'Agenda' },
       { id: 'avisos', label: 'Avisos' },
     ]},
@@ -177,6 +185,7 @@ const NAV = {
       { id: 'musicas', label: 'Músicas' },
     ]},
     { sec: 'Igreja', items: [
+      { id: 'espaco', label: 'Espaço de Trabalho' },
       { id: 'agenda', label: 'Agenda' },
       { id: 'avisos', label: 'Avisos' },
     ]},
@@ -189,6 +198,7 @@ const NAV = {
     ]},
     { sec: 'Igreja', items: [
       { id: 'musicas', label: 'Músicas' },
+      { id: 'espaco', label: 'Espaço de Trabalho' },
       { id: 'agenda', label: 'Agenda' },
       { id: 'avisos', label: 'Avisos' },
     ]},
@@ -198,6 +208,7 @@ const NAV = {
     { sec: 'EB', items: [{ id: 'devocional', label: 'Devocional' }] },
     { sec: 'Igreja', items: [
       { id: 'musicas', label: 'Músicas' },
+      { id: 'espaco', label: 'Espaço de Trabalho' },
       { id: 'agenda', label: 'Agenda' },
       { id: 'avisos', label: 'Avisos' },
     ]},
@@ -206,6 +217,7 @@ const NAV = {
     { sec: 'Principal', items: [{ id: 'dashboard', label: 'Dashboard' }] },
     { sec: 'Igreja', items: [
       { id: 'musicas', label: 'Músicas' },
+      { id: 'espaco', label: 'Espaço de Trabalho' },
       { id: 'agenda', label: 'Agenda' },
       { id: 'avisos', label: 'Avisos' },
     ]},

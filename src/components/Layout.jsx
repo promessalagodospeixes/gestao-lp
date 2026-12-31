@@ -30,6 +30,7 @@ import Downloads from '../pages/Downloads.jsx'
 import Perfil from '../pages/Perfil.jsx'
 import SitePublico from '../pages/SitePublico.jsx'
 import MuralOracao from '../pages/MuralOracao.jsx'
+import EspacoTrabalho from '../pages/EspacoTrabalho.jsx'
 
 const TITLES = {
   dashboard: 'Dashboard',
@@ -42,6 +43,7 @@ const TITLES = {
   musicas: 'Músicas',
   devocional: 'Devocional',
   funcoes: 'Registro de Funções',
+  espaco: 'Espaço de Trabalho',
   agenda: 'Agenda',
   avisos: 'Avisos',
   membros: 'Membros',
@@ -70,6 +72,7 @@ const PAGES = {
   musicas: Musicas,
   devocional: Devocional,
   funcoes: RegistroFuncoes,
+  espaco: EspacoTrabalho,
   agenda: Agenda,
   avisos: Avisos,
   membros: Membros,
