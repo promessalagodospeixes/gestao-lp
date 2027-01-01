@@ -588,9 +588,11 @@ function idadeAnos(nascimento) {
 }
 // Classe sugerida pela idade (regra da igreja)
 function classePorIdade(nascimento) {
-  const a = idadeAnos(nascimento)
-  if (a === null) return null
-  if (a < 1.5) return null            // bebê — ainda sem classe
+  const anos = idadeAnos(nascimento)
+  if (anos === null) return null
+  if (anos < 1.5) return null         // bebê — ainda sem classe
+  // Conta em anos completos: quem tem 15 anos e 6 meses ainda tem 15.
+  const a = Math.floor(anos)
   if (a <= 6) return 'Crianças'       // 1,5–6
   if (a <= 11) return 'Juniores'      // 7–11
   if (a <= 15) return 'Adolescentes'  // 12–15
